@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { apiLogin } from "./helpers";
 
@@ -69,8 +70,10 @@ test.describe("released assessment lifecycle", () => {
     ).toBeTruthy();
 
     const title = `CI Results Flow ${Date.now()}`;
+    // Exam creation is idempotent and refuses a request without a key, as the
+    // exam centre sends one on every submit.
     const createResponse = await request.post("/api/teacher/exams", {
-      headers: { cookie: teacherCookie },
+      headers: { cookie: teacherCookie, "Idempotency-Key": randomUUID() },
       data: {
         assignmentId: assignment.id,
         title,
@@ -82,7 +85,7 @@ test.describe("released assessment lifecycle", () => {
         bulkQuestions: `Q: Which letter comes first?\nA: A\nB: B\nCorrect: A\nMarks: 5`,
       },
     });
-    expect(createResponse.status()).toBe(200);
+    expect(createResponse.status()).toBe(201);
     const created = await createResponse.json();
 
     const publishResponse = await request.patch("/api/teacher/exams", {
