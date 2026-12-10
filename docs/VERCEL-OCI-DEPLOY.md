@@ -80,7 +80,7 @@ docker run -d --name eduportal --restart unless-stopped \
   --network ykv-prod_default \
   -p 127.0.0.1:3000:3000 \
   --env-file /opt/ykay/college.env \
-  ghcr.io/teamthy/ykay_eduport-:<sha>
+  ghcr.io/teamthy/ykay_eduport:<sha>
 ```
 
 - Put Caddy in front for `*.ykaycollege.edu.ng` (same pattern as Virtual;
