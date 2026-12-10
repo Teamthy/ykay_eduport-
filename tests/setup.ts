@@ -257,8 +257,19 @@ const mockPrisma = {
     updateMany: vi.fn(),
     deleteMany: vi.fn(),
   },
+  attendanceCorrectionRequest: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+    count: vi.fn(),
+  },
   attendanceSession: {
     findMany: vi.fn(),
+    findUnique: vi.fn(),
+    update: vi.fn(),
     count: vi.fn(),
   },
   subjectGradebook: {

@@ -2,6 +2,7 @@ import { AlertChannel, AttendanceCorrectionStatus, AttendanceStatus } from "@pri
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { acquireAttendanceSessionWriteLock } from "@/lib/attendance-write-lock";
 import { getClientIp, jsonNoStore } from "@/lib/requests";
 import {
   attendanceDateKey,
@@ -300,6 +301,18 @@ export async function POST(request: NextRequest) {
     let createdAlertJobs = 0;
 
     const savedSession = await prisma.$transaction(async (tx) => {
+      // Serialize every writer of this register (teacher saves, finalize, and
+      // an admin approving a correction), including the first save when no
+      // row exists yet — a row lock cannot cover a row that is not there.
+      // Without it a draft save could pass the isLocked check while a
+      // finalize committed, then overwrite the submitted register.
+      await acquireAttendanceSessionWriteLock(tx, {
+        schoolId: context.user.schoolId,
+        classId: payload.classId,
+        sessionDate,
+        periodKey: payload.periodKey,
+      });
+
       const existingSession = await tx.attendanceSession.findUnique({
         where: {
           classId_sessionDate_periodKey: {

@@ -2,8 +2,11 @@ import { AttendanceCorrectionStatus, UserRole } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { acquireAttendanceSessionWriteLock } from "@/lib/attendance-write-lock";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+
+class CorrectionAlreadyDecidedError extends Error {}
 
 const allowedRoles = [UserRole.ADMIN, UserRole.DIRECTOR, UserRole.COORDINATOR];
 const updateSchema = z.object({
@@ -75,6 +78,9 @@ export async function PATCH(request: NextRequest) {
         id: true,
         status: true,
         attendanceSessionId: true,
+        attendanceSession: {
+          select: { schoolId: true, classId: true, sessionDate: true, periodKey: true },
+        },
       },
     });
 
@@ -86,14 +92,25 @@ export async function PATCH(request: NextRequest) {
     const ipAddress = getClientIp(request);
 
     const updated = await prisma.$transaction(async (tx) => {
-      const correctionRequest = await tx.attendanceCorrectionRequest.update({
-        where: { id: existing.id },
+      // Same lock as the teacher's register writes, so an approval cannot
+      // interleave with a save that read the register's lock state earlier.
+      await acquireAttendanceSessionWriteLock(tx, existing.attendanceSession);
+
+      // Decide each request once. Two reviewers acting together (one
+      // approving, one rejecting) used to both succeed, last write winning,
+      // with an unlock already applied by the approval.
+      const decided = await tx.attendanceCorrectionRequest.updateMany({
+        where: { id: existing.id, status: AttendanceCorrectionStatus.PENDING },
         data: {
           status: decision,
           resolutionNote: payload.resolutionNote || null,
           reviewedAt: new Date(),
           reviewedByUserId: user.id,
         },
+      });
+      if (decided.count === 0) throw new CorrectionAlreadyDecidedError();
+      const correctionRequest = await tx.attendanceCorrectionRequest.findUniqueOrThrow({
+        where: { id: existing.id },
         select: {
           id: true,
           status: true,
@@ -134,7 +151,13 @@ export async function PATCH(request: NextRequest) {
     });
 
     return NextResponse.json({ request: updated });
-  } catch {
+  } catch (error) {
+    if (error instanceof CorrectionAlreadyDecidedError) {
+      return NextResponse.json(
+        { error: "This correction request has already been decided." },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: "Unable to update correction request." }, { status: 400 });
   }
 }
