@@ -2,6 +2,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  BookOpenCheck,
   CalendarDays,
   CalendarClock,
   ClipboardCheck,
@@ -10,6 +11,7 @@ import {
   IdCard,
   LayoutDashboard,
   MessageCircle,
+  MonitorPlay,
   Trophy,
   User,
 } from "lucide-react";
@@ -17,6 +19,8 @@ import {
 /** Shared student routes, including the new personal practice and standings pages. */
 export const STUDENT_SIDEBAR_ITEMS = [
   { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
+  { label: "Assignments", href: "/student/assignments", icon: BookOpenCheck },
+  { label: "Live Classes", href: "/student/virtual-classes", icon: MonitorPlay },
   { label: "Take Exams", href: "/student/exams", icon: ClipboardCheck },
   { label: "CA Test", href: "/student/ca-tests", icon: ClipboardCheck },
   { label: "Personal Practice", href: "/student/personal-practice", icon: Award },

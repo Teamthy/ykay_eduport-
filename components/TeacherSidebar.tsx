@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   BookOpen,
+  BookOpenCheck,
+  MonitorPlay,
   ClipboardCheck,
   FileText,
   Users,
@@ -128,6 +130,8 @@ export default function TeacherSidebar() {
 
   const subject: NavItem[] = [
     { label: "Gradebook", href: "/teacher/gradebook", icon: BookOpen },
+    { label: "Assignments", href: "/teacher/assignments", icon: BookOpenCheck },
+    { label: "Live classes", href: "/teacher/virtual-classes", icon: MonitorPlay },
     { label: "Performance Records", href: "/teacher/performance-records", icon: TrendingUp },
     { label: "Analytics", href: "/teacher/analytics", icon: BarChart3 },
   ];

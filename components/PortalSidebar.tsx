@@ -6,6 +6,8 @@ import type { LucideIcon } from "lucide-react";
 import {
   Award,
   BookOpen,
+  BookOpenCheck,
+  MonitorPlay,
   BrainCircuit,
   CalendarCheck,
   CalendarClock,
@@ -44,6 +46,8 @@ interface PortalSidebarProps {
 const STUDENT_ICON_BY_ROUTE: Record<string, LucideIcon> = {
   "/student/dashboard": LayoutDashboard,
   "/student/attendance": CalendarCheck,
+  "/student/assignments": BookOpenCheck,
+  "/student/virtual-classes": MonitorPlay,
   "/student/timetable": CalendarClock,
   "/student/exams": ClipboardCheck,
   "/student/waec-practice": BrainCircuit,

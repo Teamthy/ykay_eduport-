@@ -251,6 +251,15 @@ const mockPrisma = {
     create: vi.fn(),
     update: vi.fn(),
   },
+  assignment: {
+    findFirst: vi.fn(),
+  },
+  assignmentSubmission: {
+    findUnique: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
+    updateMany: vi.fn(),
+    create: vi.fn(),
+  },
   mfaRecoveryCode: {
     findFirst: vi.fn(),
     updateMany: vi.fn(),
