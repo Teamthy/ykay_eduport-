@@ -162,6 +162,7 @@ const mockPrisma = {
   },
   gradebookEntry: {
     findUnique: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
     createMany: vi.fn(),
     update: vi.fn(),
@@ -250,6 +251,13 @@ const mockPrisma = {
     findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+  },
+  resultCorrectionRequest: {
+    findFirst: vi.fn(),
+    findUniqueOrThrow: vi.fn(),
+    updateMany: vi.fn(),
+    update: vi.fn(),
+    create: vi.fn(),
   },
   newsPost: {
     findMany: vi.fn(),

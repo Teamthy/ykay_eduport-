@@ -19,6 +19,8 @@
  *                                back because the DB blipped.
  */
 import { NextResponse } from "next/server";
+import type { UserRole } from "@prisma/client";
+import { requireRoleOr503, type SessionUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { MODULE_KEYS, type ModuleKey } from "@/lib/modules";
 import { MODULE_LABELS } from "@/lib/module-catalog";
@@ -89,4 +91,27 @@ export async function moduleGate(
     return entitlementUnavailableResponse();
   }
   return overrides[moduleKey] === false ? moduleDisabledResponse(moduleKey) : null;
+}
+
+export type ModuleGuardResult =
+  { ok: true; user: SessionUser } | { ok: false; response: NextResponse };
+
+/**
+ * auth → role → module in one call, for routes ported from Famex:
+ *
+ *   const guard = await requireModule("gradebook", [UserRole.ADMIN]);
+ *   if (!guard.ok) return guard.response;
+ *
+ * 401 without a session, 503 when identity or entitlement cannot be checked,
+ * 403 MODULE_DISABLED when the platform switched the module off.
+ */
+export async function requireModule(
+  moduleKey: ModuleKey,
+  roles: readonly UserRole[],
+): Promise<ModuleGuardResult> {
+  const auth = await requireRoleOr503(roles);
+  if (auth instanceof NextResponse) return { ok: false, response: auth };
+  const blocked = await moduleGate(auth.schoolId, moduleKey);
+  if (blocked) return { ok: false, response: blocked };
+  return { ok: true, user: auth };
 }
