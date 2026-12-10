@@ -305,6 +305,17 @@ export async function POST(request: NextRequest) {
       if (existing?.status === ReportCardStatus.RELEASED) return;
 
       if (existing) {
+        // Claim the card AS A DRAFT before touching it. The read above can be
+        // stale: a release that commits between it and here would otherwise
+        // have its card's subjects deleted and rewritten after it reached
+        // parents. This conditional update row-locks the card, so a release
+        // running now waits for this transaction, and a card that is already
+        // released matches nothing and is left exactly as issued.
+        const claimed = await tx.reportCard.updateMany({
+          where: { id: existing.id, status: ReportCardStatus.DRAFT },
+          data: { generatedAt: new Date() },
+        });
+        if (claimed.count === 0) return;
         await tx.reportCardSubject.deleteMany({ where: { reportCardId: existing.id } });
         await tx.reportCard.update({
           where: { id: existing.id },

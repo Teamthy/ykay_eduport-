@@ -66,6 +66,7 @@ const mockPrisma = {
     findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    upsert: vi.fn(),
   },
   notificationPreference: {
     findUnique: vi.fn(),
@@ -149,6 +150,7 @@ const mockPrisma = {
     groupBy: vi.fn(),
     count: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
   feePaymentAttempt: {
     findUnique: vi.fn(),
