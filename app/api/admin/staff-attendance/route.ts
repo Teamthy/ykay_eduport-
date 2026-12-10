@@ -11,6 +11,7 @@ import {
 } from "@/lib/staff-attendance";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ const scanSchema = z.object({
 export async function GET(request: NextRequest) {
   const user = await getStaffAttendanceAdmin();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "staff_attendance");
+  if (moduleBlocked) return moduleBlocked;
 
   const dateParam = request.nextUrl.searchParams.get("date")?.trim();
   const dayKey = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : workDateKey();
@@ -172,6 +175,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getStaffAttendanceAdmin();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "staff_attendance");
+  if (moduleBlocked) return moduleBlocked;
 
   let input: z.infer<typeof scanSchema>;
   try {

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { assertNotImpersonating, requireRoleOr503 } from "@/lib/session";
 import { cbtQuestionDraftSchema, haveDistinctOptions } from "@/lib/cbt-question-validation";
 import { normalizeCbtTerm } from "@/lib/cbt-terms";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ function asImportRow(value: unknown, index: number) {
 export async function POST(request: NextRequest) {
   const auth = await requireRoleOr503([UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
   const impersonationBlock = assertNotImpersonating(auth);
   if (impersonationBlock) return impersonationBlock;
 

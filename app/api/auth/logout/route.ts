@@ -66,7 +66,8 @@ async function revoke() {
   let lookupFailed = false;
 
   try {
-    user = await getSession();
+    // Signing out stays possible while a password change is pending.
+    user = await getSession({ allowPendingPasswordChange: true });
   } catch (error) {
     // Identity lookup unavailable (DB blip): the cookie is still cleared below
     // so this device signs out, and the caller is told revocation is unproven.

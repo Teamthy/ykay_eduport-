@@ -121,6 +121,12 @@ export default function AcademicsPage() {
               >
                 Apply for admission
               </Link>
+              <Link
+                href="/academics/calendar"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[var(--text-primary)]"
+              >
+                Academic calendar
+              </Link>
             </div>
 
             <div className="mt-16 rounded-[2rem] border border-[var(--border-subtle)] bg-[var(--surface-card)] p-8 md:p-10">

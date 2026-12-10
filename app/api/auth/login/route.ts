@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
-import { sessionCookie, signSession } from "@/lib/session";
+import { sessionCookie, signMfaChallenge, signSession } from "@/lib/session";
 import { resolveTenantFromHost } from "@/lib/tenant";
 import { recordSecurityEvent, getUserAgent } from "@/lib/forensics";
 import { enforceRateLimit, checkRateLimit } from "@/lib/rate-limit";
@@ -137,6 +137,18 @@ export async function POST(request: NextRequest) {
         reason: "Incorrect password.",
       });
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
+    // ── Second factor ─────────────────────────────────────────
+    // The password was right, but an enrolled account gets no session yet:
+    // only a five-minute challenge to exchange, with a TOTP or recovery code,
+    // at POST /api/auth/mfa/verify.
+    if (user.mfaEnabled && user.mfaSecretEncrypted) {
+      const challenge = await signMfaChallenge({
+        userId: user.id,
+        tokenVersion: user.tokenVersion,
+      });
+      return NextResponse.json({ mfaRequired: true, challenge });
     }
 
     // ── Successful login ──────────────────────────────────────

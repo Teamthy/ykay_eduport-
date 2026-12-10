@@ -5,6 +5,7 @@ import { sendAdmissionDecisionEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 const roles = [UserRole.ADMIN, UserRole.DIRECTOR, UserRole.COORDINATOR, UserRole.SUPER_ADMIN];
 const updateSchema = z.object({
@@ -19,6 +20,8 @@ const updateSchema = z.object({
 export async function GET() {
   const user = await requireRole(roles);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "admissions");
+  if (moduleBlocked) return moduleBlocked;
 
   const applications = await prisma.admissionApplication.findMany({
     take: 500,
@@ -58,6 +61,8 @@ export async function GET() {
 export async function PATCH(request: NextRequest) {
   const user = await requireRole(roles);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "admissions");
+  if (moduleBlocked) return moduleBlocked;
 
   try {
     const input = updateSchema.parse(await request.json());

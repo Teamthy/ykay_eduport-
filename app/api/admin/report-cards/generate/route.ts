@@ -11,6 +11,7 @@ import { indexFeeBalances, tallyAttendance } from "@/lib/report-cards";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ function defaultTeacherRemark(average: number) {
 export async function GET(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   // Read path: fall back to the calendar so the screen still renders, but say
   // so, because "ready to generate" means nothing if the term is a guess.
@@ -89,6 +92,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   let payload: z.infer<typeof generateSchema>;
   try {
@@ -305,14 +310,26 @@ export async function POST(request: NextRequest) {
       if (existing?.status === ReportCardStatus.RELEASED) return;
 
       if (existing) {
+        // Claim the card AS A DRAFT before touching it. The read above can be
+        // stale: a release that commits between it and here would otherwise
+        // have its card's subjects deleted and rewritten after it reached
+        // parents. This conditional update row-locks the card, so a release
+        // running now waits for this transaction, and a card that is already
+        // released matches nothing and is left exactly as issued.
+        const claimed = await tx.reportCard.updateMany({
+          where: { id: existing.id, status: ReportCardStatus.DRAFT },
+          data: { generatedAt: new Date() },
+        });
+        if (claimed.count === 0) return;
         await tx.reportCardSubject.deleteMany({ where: { reportCardId: existing.id } });
         await tx.reportCard.update({
           where: { id: existing.id },
           data: {
-            // Deliberately NOT rewriting reportNumber. A released card may be
-            // printed and publicly verifiable at /verify/report/<number>;
-            // renaming it would break that link. Drafts keep their number too,
-            // so the value an admin already saw stays stable.
+            // Deliberately NOT rewriting reportNumber (or verificationCode). A
+            // released card may be printed with its number and a QR code to
+            // /verify/report/<verificationCode>; changing either would break
+            // what is on paper. Drafts keep their number too, so the value an
+            // admin already saw stays stable.
             classNameSnapshot: schoolClass.displayName,
             overallTotal: aggregate.overallTotal,
             overallAverage: average,

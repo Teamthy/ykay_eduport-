@@ -63,6 +63,11 @@ export async function POST(request: NextRequest) {
     mustChangePassword: false,
     tokenVersion: target.tokenVersion,
     impersonatedBy: superAdmin.id,
+    // Describes how the IMPERSONATOR authenticated. It rides along so that
+    // ending impersonation can restore a second-factor-verified session
+    // without making the super admin sign in again. Impersonation tokens are
+    // themselves exempt from the MFA gate (lib/session.ts).
+    mfaVerified: superAdmin.mfaVerified,
   });
 
   await recordSecurityEvent({
@@ -191,6 +196,8 @@ export async function DELETE(request: NextRequest) {
     email: superAdmin.email,
     mustChangePassword: superAdmin.mustChangePassword,
     tokenVersion: superAdmin.tokenVersion,
+    // Carried through the impersonation token from the original sign-in.
+    mfaVerified: payload.mfa === true,
   });
 
   const response = NextResponse.json({

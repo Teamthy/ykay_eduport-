@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { login, logout } from "@/lib/api";
+import { login, logout, verifyTwoStep, type SessionUser } from "@/lib/api";
 import { haptic } from "@/lib/haptics";
 import { useTheme } from "@/src/theme";
 import { Input } from "@/src/components/inputs";
@@ -18,7 +18,16 @@ import { Button } from "@/src/components/buttons";
 import { BackgroundCarousel } from "@/src/components/carousel";
 import { YkayLogo } from "@/components/YkayLogo";
 import { useToast } from "@/components/MobileToast";
-import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, WifiOff } from "lucide-react-native";
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  WifiOff,
+  KeyRound,
+} from "lucide-react-native";
 
 const ALLOWED_ROLES = ["STUDENT", "IT_STUDENT", "PARENT", "TEACHER", "HOD", "ADMIN"];
 
@@ -41,6 +50,58 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Set when the password was right but the account has two-step verification.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  async function finishSignIn(user: SessionUser) {
+    if (!ALLOWED_ROLES.includes(user.role)) {
+      await logout();
+      // Be specific about the role so a Bursar or Director isn't left wondering
+      // whether their account is broken — it's fine, it's just web-managed.
+      const roleName = user.role?.replaceAll("_", " ").toLowerCase() || "this account";
+      setFormError(
+        `${roleName} access is managed from the web portal — please sign in on a computer.`,
+      );
+      haptic("error");
+      return;
+    }
+    haptic("success");
+    toast("Signed in successfully.", "success");
+    if (user.role === "TEACHER" || user.role === "HOD") router.replace("/(teacher)/dashboard");
+    else if (user.role === "PARENT") router.replace("/(parent)/dashboard");
+    else if (user.role === "ADMIN") router.replace("/(admin)/dashboard");
+    else router.replace("/(student)/dashboard");
+  }
+
+  async function handleVerify() {
+    if (!challenge) return;
+    if (code.trim().length < 6) {
+      setFormError("Enter the 6-digit code from your authenticator app, or a recovery code.");
+      haptic("warning");
+      return;
+    }
+    setFormError(null);
+    setLoading(true);
+    try {
+      const { user } = await verifyTwoStep(challenge, code.trim());
+      setChallenge(null);
+      setCode("");
+      await finishSignIn(user);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "That code didn't work.");
+      haptic("error");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function backToPassword() {
+    setChallenge(null);
+    setCode("");
+    setPassword("");
+    setFormError(null);
+  }
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -53,24 +114,14 @@ export default function LoginScreen() {
     setFormError(null);
     setLoading(true);
     try {
-      const { user } = await login(email.trim(), password);
-      if (!ALLOWED_ROLES.includes(user.role)) {
-        await logout();
-        // Be specific about the role so a Bursar or Director isn't left wondering
-        // whether their account is broken — it's fine, it's just web-managed.
-        const roleName = user.role?.replaceAll("_", " ").toLowerCase() || "this account";
-        setFormError(
-          `${roleName} access is managed from the web portal — please sign in on a computer.`,
-        );
-        haptic("error");
+      const result = await login(email.trim(), password);
+      if (result.kind === "two-step") {
+        setChallenge(result.challenge);
+        setCode("");
+        haptic("success");
         return;
       }
-      haptic("success");
-      toast("Signed in successfully.", "success");
-      if (user.role === "TEACHER" || user.role === "HOD") router.replace("/(teacher)/dashboard");
-      else if (user.role === "PARENT") router.replace("/(parent)/dashboard");
-      else if (user.role === "ADMIN") router.replace("/(admin)/dashboard");
-      else router.replace("/(student)/dashboard");
+      await finishSignIn(result.user);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Invalid email or password.";
       setFormError(msg);
@@ -149,6 +200,39 @@ export default function LoginScreen() {
           </View>
 
           {/* ── Form ── */}
+          {challenge ? (
+            <View style={{ gap: spacing.md }}>
+              <Text
+                style={{
+                  color: colors.text.secondary,
+                  fontFamily: "DM Sans",
+                  fontSize: 14,
+                  lineHeight: 21,
+                }}
+              >
+                Two-step verification is on for this account. Enter the 6-digit code from your
+                authenticator app, or one of your recovery codes.
+              </Text>
+              <Input
+                label="Verification code"
+                placeholder="123456"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                keyboardType="default"
+                maxLength={32}
+                value={code}
+                onChangeText={(t) => {
+                  setCode(t);
+                  if (formError) setFormError(null);
+                }}
+                onSubmitEditing={handleVerify}
+                returnKeyType="go"
+                leftIcon={<KeyRound size={18} color={colors.text.muted} />}
+              />
+            </View>
+          ) : (
           <View style={{ gap: spacing.md }}>
             <Input
               label="Email"
@@ -192,6 +276,7 @@ export default function LoginScreen() {
               }
             />
           </View>
+          )}
 
           {/* One shared error slot, so a failure reads in a single place */}
           {formError ? (
@@ -223,7 +308,7 @@ export default function LoginScreen() {
           ) : null}
 
           <TouchableOpacity
-            onPress={() => router.push("/forgot-password")}
+            onPress={challenge ? backToPassword : () => router.push("/forgot-password")}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={{ alignSelf: "flex-end", marginTop: spacing.md }}
           >
@@ -234,7 +319,7 @@ export default function LoginScreen() {
                 fontFamily: "DM Sans Medium",
               }}
             >
-              Forgot password?
+              {challenge ? "Use a different account" : "Forgot password?"}
             </Text>
           </TouchableOpacity>
 
@@ -242,11 +327,17 @@ export default function LoginScreen() {
             fullWidth
             size="lg"
             loading={loading}
-            onPress={handleLogin}
+            onPress={challenge ? handleVerify : handleLogin}
             rightIcon={!loading ? <ArrowRight size={19} color={colors.brand.white} /> : undefined}
             style={{ marginTop: spacing.lg }}
           >
-            {loading ? "Signing in…" : "Sign In"}
+            {challenge
+              ? loading
+                ? "Verifying…"
+                : "Verify"
+              : loading
+                ? "Signing in…"
+                : "Sign In"}
           </Button>
 
           {/* ── Trust footer ── */}

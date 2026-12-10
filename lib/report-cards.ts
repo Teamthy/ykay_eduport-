@@ -92,10 +92,17 @@ export function mapReportCardCard(reportCard: {
   overallGrade: string;
   generatedAt: Date;
   releasedAt: Date | null;
+  verificationCode?: string | null;
 }) {
   return {
     id: reportCard.id,
     reportNumber: reportCard.reportNumber,
+    // Only a RELEASED card verifies publicly; a draft's code is withheld so a
+    // copy of an unreleased card cannot be passed off as verified later.
+    verificationCode:
+      reportCard.status === ReportCardStatus.RELEASED
+        ? (reportCard.verificationCode ?? null)
+        : null,
     sessionLabel: reportCard.sessionLabel,
     termLabel: reportCard.termLabel,
     status: reportCard.status,

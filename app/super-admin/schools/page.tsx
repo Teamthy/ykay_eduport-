@@ -12,6 +12,10 @@ import {
   Globe,
   ArrowLeft,
 } from "lucide-react";
+import { ENFORCED_MODULES, MODULE_LABELS, type EnforcedModuleKey } from "@/lib/module-catalog";
+
+type ModuleKey = EnforcedModuleKey;
+const MODULE_NAMES = MODULE_LABELS;
 
 type SchoolRow = {
   id: string;
@@ -22,6 +26,7 @@ type SchoolRow = {
   phone: string;
   address: string;
   customDomain: string | null;
+  moduleOverrides: Partial<Record<ModuleKey, boolean>>;
   createdAt: string;
   students: number;
   users: number;
@@ -33,6 +38,42 @@ export default function SuperAdminSchoolsPage() {
   const [schools, setSchools] = useState<SchoolRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState<string | null>(null);
+
+  async function toggleModule(school: SchoolRow, key: ModuleKey) {
+    const enabled = school.moduleOverrides?.[key] === false;
+    if (
+      !enabled &&
+      !window.confirm(
+        `Switch off ${MODULE_NAMES[key]} for ${school.name}? Its staff will lose access to that area until it is switched back on.`,
+      )
+    ) {
+      return;
+    }
+    setSaving(`${school.id}:${key}`);
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch(`/api/super-admin/schools/${school.id}/modules`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ module: key, enabled }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Could not update the module.");
+      setSchools((rows) =>
+        rows.map((row) =>
+          row.id === school.id ? { ...row, moduleOverrides: j.moduleOverrides ?? {} } : row,
+        ),
+      );
+      setNotice(`${school.name}: ${j.message}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update the module.");
+    } finally {
+      setSaving(null);
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -105,6 +146,15 @@ export default function SuperAdminSchoolsPage() {
           ))}
         </div>
 
+        {notice && (
+          <div
+            role="status"
+            className="mt-6 rounded-2xl border border-brand-green/30 bg-brand-green/10 p-4 text-sm text-[var(--text-primary)]"
+          >
+            {notice}
+          </div>
+        )}
+
         {error && (
           <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600">
             {error}
@@ -168,6 +218,35 @@ export default function SuperAdminSchoolsPage() {
                     </div>
                   ))}
                 </div>
+                <fieldset className="mt-5">
+                  <legend className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                    Modules
+                  </legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {ENFORCED_MODULES.map((key) => {
+                      const on = s.moduleOverrides?.[key] !== false;
+                      const busy = saving === `${s.id}:${key}`;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="switch"
+                          aria-checked={on}
+                          disabled={busy}
+                          onClick={() => toggleModule(s, key)}
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
+                            on
+                              ? "border-brand-green/40 bg-brand-green/15 text-[var(--text-primary)]"
+                              : "border-[var(--border-subtle)] bg-[var(--surface-disabled)] text-[var(--text-muted)] line-through"
+                          }`}
+                        >
+                          {busy ? "Saving…" : MODULE_NAMES[key]}
+                          <span className="sr-only">{on ? " (on)" : " (off)"}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               </div>
             ))
           )}

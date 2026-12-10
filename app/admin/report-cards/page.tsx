@@ -9,6 +9,7 @@ import { CheckCircle2, Clock, FileText, LoaderCircle, Mail } from "lucide-react"
 type Report = {
   id: string;
   reportNumber: string;
+  verificationCode?: string | null;
   sessionLabel: string;
   termLabel: string;
   classNameSnapshot: string;
@@ -297,6 +298,7 @@ export default function AdminReportCardsPage() {
                   {selected ? (
                     <LiveReportCardPreview
                       reportNumber={selected.reportNumber}
+                      verificationCode={selected.verificationCode}
                       studentName={selected.student.displayName}
                       studentClass={selected.classNameSnapshot}
                       studentId={selected.student.studentId}

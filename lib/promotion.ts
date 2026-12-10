@@ -238,7 +238,7 @@ export async function commitPromotion(params: {
         // is linked to this account yet", because every portal lookup filters
         // on isActive. A dead end for every leaver, every year.
         //
-        // Released report cards stay verifiable at /verify/report/<number>
+        // Released report cards stay verifiable at /verify/report/<code>
         // without a login, so closing the account does not cut them off from
         // their own results.
         if (leaver?.userId) {

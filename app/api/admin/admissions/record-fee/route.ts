@@ -7,6 +7,7 @@ import { PEOPLE_ADMIN_ROLES } from "@/lib/people";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
 import { logger } from "@/lib/logger";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,8 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const user = await requireRole(PEOPLE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "admissions");
+  if (moduleBlocked) return moduleBlocked;
 
   let input: z.infer<typeof schema>;
   try {

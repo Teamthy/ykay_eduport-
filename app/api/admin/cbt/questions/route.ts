@@ -3,6 +3,7 @@ import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertNotImpersonating, requireRoleOr503 } from "@/lib/session";
 import { cbtQuestionDraftSchema, haveDistinctOptions } from "@/lib/cbt-question-validation";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,8 @@ const QUESTION_SELECT = {
 export async function GET(request: NextRequest) {
   const auth = await requireRoleOr503([UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
 
   const status = (request.nextUrl.searchParams.get("status") ?? "draft").toLowerCase();
   const classLevel = (request.nextUrl.searchParams.get("classLevel") ?? "").toLowerCase();
@@ -94,6 +97,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireRoleOr503([UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
   const impersonationBlock = assertNotImpersonating(auth);
   if (impersonationBlock) return impersonationBlock;
 

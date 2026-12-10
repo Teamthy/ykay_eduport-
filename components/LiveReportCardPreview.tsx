@@ -14,6 +14,12 @@ type SubjectRow = {
 
 type PreviewProps = {
   reportNumber: string;
+  /**
+   * The card's opaque public verification code. Only released cards have a
+   * usable one; without it no verification QR is printed (a report number
+   * cannot be verified — it is guessable).
+   */
+  verificationCode?: string | null;
   studentName: string;
   studentClass: string;
   studentId: string;
@@ -34,6 +40,7 @@ type PreviewProps = {
 
 export default function LiveReportCardPreview({
   reportNumber,
+  verificationCode,
   studentName,
   studentClass,
   studentId,
@@ -201,25 +208,28 @@ export default function LiveReportCardPreview({
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] px-8 py-6">
-        <div className="flex items-center gap-4">
-          <QrImage
-            value={`${typeof window !== "undefined" ? window.location.origin : "https://ykaycollege.edu.ng"}/verify/report/${encodeURIComponent(reportNumber)}`}
-            size={96}
-            alt="Report verification QR code"
-            className="h-[72px] w-[72px] rounded-lg border border-[var(--border-subtle)] bg-white p-1"
-          />
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
-              Verify this document
-            </div>
-            <div className="mt-1 text-xs text-[var(--text-secondary)]">
-              Scan the QR code or visit:
-            </div>
-            <div className="text-xs font-bold text-green-800 break-all">
-              /verify/report/{reportNumber}
+        {verificationCode ? (
+          <div className="flex items-center gap-4">
+            <QrImage
+              value={`${typeof window !== "undefined" ? window.location.origin : ""}/verify/report/${encodeURIComponent(verificationCode)}`}
+              size={96}
+              alt="Report verification QR code"
+              className="h-[72px] w-[72px] rounded-lg border border-[var(--border-subtle)] bg-white p-1"
+            />
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                Verify this document
+              </div>
+              <div className="mt-1 text-xs text-[var(--text-secondary)]">
+                Scan the QR code to confirm this report was issued by the school.
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="text-xs text-[var(--text-secondary)]">
+            A verification QR code is printed once this report is released.
+          </div>
+        )}
         <div className="text-right text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
           Official document of
           <br />

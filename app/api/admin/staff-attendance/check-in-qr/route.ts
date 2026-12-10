@@ -7,12 +7,15 @@ import {
   workDateKey,
   SCHOOL_TZ,
 } from "@/lib/staff-attendance";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
   const user = await requireRoleOr503(STAFF_ATTENDANCE_ADMIN_ROLES);
   if (user instanceof NextResponse) return user;
+  const moduleBlocked = await moduleGate(user.schoolId, "staff_attendance");
+  if (moduleBlocked) return moduleBlocked;
   const impersonationBlock = assertNotImpersonating(user);
   if (impersonationBlock) return impersonationBlock;
 

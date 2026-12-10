@@ -4,6 +4,7 @@ import { getAdminFinanceContext } from "@/lib/finance";
 import { PAGE_LIMITS, getPagination, paginatedResponse } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import { jsonNoStore } from "@/lib/requests";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,9 @@ export async function GET(request: NextRequest) {
   if (!context) {
     return jsonNoStore({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const moduleBlocked = await moduleGate(context.user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
 
   const schoolId = context.user.schoolId;
   const { page, pageSize, skip, take } = getPagination(request, PAGE_LIMITS.STANDARD);

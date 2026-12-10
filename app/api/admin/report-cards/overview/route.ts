@@ -6,6 +6,7 @@ import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
 import { PAGE_LIMITS, getPagination, paginatedResponse } from "@/lib/pagination";
 import { createInAppNotification, queueNotificationJob } from "@/lib/notifications";
+import { moduleGate } from "@/lib/module-guard";
 
 const allowedRoles = [UserRole.ADMIN, UserRole.DIRECTOR, UserRole.COORDINATOR];
 const updateSchema = z.object({
@@ -28,6 +29,8 @@ const updateSchema = z.object({
 export async function GET(request: NextRequest) {
   const user = await requireRole(allowedRoles);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   const { page, pageSize, skip, take } = getPagination(request, PAGE_LIMITS.STANDARD);
 
@@ -68,6 +71,8 @@ export async function GET(request: NextRequest) {
     reports: reports.map((report) => ({
       id: report.id,
       reportNumber: report.reportNumber,
+      verificationCode:
+        report.status === ReportCardStatus.RELEASED ? report.verificationCode : null,
       sessionLabel: report.sessionLabel,
       termLabel: report.termLabel,
       classNameSnapshot: report.classNameSnapshot,
@@ -97,6 +102,8 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const user = await requireRole(allowedRoles);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   try {
     const payload = updateSchema.parse(await request.json());
@@ -205,6 +212,8 @@ export async function PATCH(request: NextRequest) {
       report: {
         id: updated.id,
         reportNumber: updated.reportNumber,
+        verificationCode:
+          updated.status === ReportCardStatus.RELEASED ? updated.verificationCode : null,
         sessionLabel: updated.sessionLabel,
         termLabel: updated.termLabel,
         classNameSnapshot: updated.classNameSnapshot,
