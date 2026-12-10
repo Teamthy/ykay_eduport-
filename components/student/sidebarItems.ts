@@ -13,6 +13,7 @@ import {
   MessageCircle,
   MonitorPlay,
   Trophy,
+  TrendingUp,
   User,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ export const STUDENT_SIDEBAR_ITEMS = [
   { label: "Leaderboards", href: "/student/leaderboards", icon: Trophy },
   { label: "Attendance", href: "/student/attendance", icon: CalendarDays },
   { label: "Timetable", href: "/student/timetable", icon: CalendarClock },
+  { label: "Term Results", href: "/student/results", icon: TrendingUp },
   { label: "Report Cards", href: "/student/report-cards", icon: FileText },
   { label: "Messages", href: "/student/messages", icon: MessageCircle },
   { label: "Announcements", href: "/student/announcements", icon: Bell },

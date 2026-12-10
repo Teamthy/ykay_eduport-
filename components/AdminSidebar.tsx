@@ -122,6 +122,12 @@ const ADMIN_NAV = [
     roles: ACADEMIC_ADMIN,
   },
   {
+    label: "Term Results",
+    href: "/admin/results",
+    icon: TrendingUp,
+    roles: ACADEMIC_ADMIN,
+  },
+  {
     label: "Gradebook Lock",
     href: "/admin/gradebook-lock",
     icon: LockKeyhole,

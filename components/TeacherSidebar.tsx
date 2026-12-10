@@ -180,6 +180,7 @@ export default function TeacherSidebar() {
     },
     { label: "Attendance register", href: "/teacher/class/attendance", icon: UserCheck },
     { label: "Attendance history", href: "/teacher/class/attendance-history", icon: History },
+    { label: "Class term results", href: "/teacher/results", icon: FileText },
     { label: "Class report cards", href: "/teacher/class/report-cards", icon: FileText },
     { label: "Class parents", href: "/teacher/class/parents", icon: Users },
     { label: "Class timetable", href: "/teacher/class/timetable", icon: CalendarClock },
