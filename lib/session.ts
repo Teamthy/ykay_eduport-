@@ -4,6 +4,8 @@ import type { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { roleMatches } from "@/lib/roles";
+import { deriveKey, KEY_PURPOSE } from "@/lib/derived-keys";
 
 export const SESSION_COOKIE = "ykay_session";
 
@@ -58,6 +60,14 @@ export type SessionUser = {
   mustChangePassword?: boolean;
   tokenVersion?: number;
   impersonatedBy?: string;
+  /**
+   * True when this session was issued AFTER a second factor was verified
+   * (POST /api/auth/mfa/verify, or confirming enrolment). An account with MFA
+   * enabled is refused on every request unless its token carries this — so a
+   * token minted before enrolment, or by any path that skipped the second
+   * step, stops working the moment MFA is switched on.
+   */
+  mfaVerified?: boolean;
 };
 
 export async function signSession(
@@ -75,6 +85,9 @@ export async function signSession(
   if (user.impersonatedBy) {
     claims.impersonatedBy = user.impersonatedBy;
   }
+  if (user.mfaVerified) {
+    claims.mfa = true;
+  }
 
   // AUTH-01: impersonation tokens always get the short TTL in the JWT
   // itself, regardless of caller options being forgotten.
@@ -91,7 +104,10 @@ export async function signSession(
 
 export async function verifySession(token: string): Promise<SessionUser | null> {
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    // An MFA challenge is signed with a different key and can never reach
+    // here; the purpose check is belt and braces for any future token kind.
+    if (payload.purpose !== undefined) return null;
     if (
       !payload.sub ||
       typeof payload.schoolId !== "string" ||
@@ -110,6 +126,7 @@ export async function verifySession(token: string): Promise<SessionUser | null> 
       tokenVersion: typeof payload.tokenVersion === "number" ? payload.tokenVersion : 0,
       impersonatedBy:
         typeof payload.impersonatedBy === "string" ? payload.impersonatedBy : undefined,
+      mfaVerified: payload.mfa === true,
     };
   } catch {
     return null;
@@ -135,12 +152,78 @@ export async function getRawSession() {
   return null;
 }
 
-async function verifyCurrentSession(user: SessionUser): Promise<SessionUser | null> {
-  let dbUser: { tokenVersion: number; isActive: boolean; isSuspended: boolean } | null;
+/**
+ * Per-call switches for the identity check.
+ *
+ * `allowPendingPasswordChange` is for the handful of routes a user on a
+ * temporary password must still reach: changing the password, signing out, and
+ * the session probes the change-password screen reads. Everything else gets
+ * the default — refuse.
+ */
+export type SessionOptions = { allowPendingPasswordChange?: boolean };
+
+type AccountDenial =
+  | "USER_NOT_FOUND"
+  | "USER_INACTIVE"
+  | "USER_SUSPENDED"
+  | "SESSION_REVOKED"
+  | "MFA_REQUIRED"
+  | "PASSWORD_CHANGE_REQUIRED";
+
+type IdentityCheck = { ok: true; user: SessionUser } | { ok: false; reason: AccountDenial };
+
+/**
+ * The ONE place a verified token is checked against the account as it stands
+ * NOW. `getSession` / `requireRole` / `requireModule` and `checkRole` all go
+ * through it, so the enforcement and the diagnostic cannot drift — in
+ * particular `checkRole` applies the same MFA-state and password-change checks
+ * as `getSession`.
+ *
+ * What comes from the DATABASE rather than the token, and why:
+ *
+ *   • role, schoolId — the token lives 30 days. A demoted or offboarded member
+ *     of staff must lose their old powers on the next request, not next month.
+ *   • isActive / isSuspended / tokenVersion — suspension and revocation.
+ *   • mustChangePassword — a temporary password must be changed whichever
+ *     transport (cookie or `Authorization: Bearer`) carries the session. The
+ *     middleware check reads only the token and is a courtesy; THIS is the
+ *     gate.
+ *   • mfaEnabled — MFA is opt-in, and enforced once enrolled: an account with
+ *     a second factor is refused unless this token was issued after verifying
+ *     it (`mfaVerified`).
+ *
+ * Impersonation tokens are exempt from the password and MFA gates only: they
+ * are minted by the platform console for an already-authenticated super
+ * admin, expire in an hour, and are read-only (middleware blocks every write).
+ * Suspension, revocation and the database role still apply to them.
+ *
+ * Throws IdentityCheckUnavailableError when the database cannot answer.
+ */
+async function evaluateIdentity(
+  user: SessionUser,
+  options: SessionOptions = {},
+): Promise<IdentityCheck> {
+  let dbUser: {
+    role?: UserRole | null;
+    schoolId?: string | null;
+    tokenVersion: number;
+    isActive: boolean;
+    isSuspended: boolean;
+    mustChangePassword?: boolean | null;
+    mfaEnabled?: boolean | null;
+  } | null;
   try {
     dbUser = await prisma.user.findUnique({
       where: { id: user.id },
-      select: { tokenVersion: true, isActive: true, isSuspended: true },
+      select: {
+        role: true,
+        schoolId: true,
+        tokenVersion: true,
+        isActive: true,
+        isSuspended: true,
+        mustChangePassword: true,
+        mfaEnabled: true,
+      },
     });
   } catch (error) {
     logger.error("Identity state lookup failed — denying request", {
@@ -149,10 +232,35 @@ async function verifyCurrentSession(user: SessionUser): Promise<SessionUser | nu
     });
     throw new IdentityCheckUnavailableError();
   }
-  if (!dbUser) return null;
-  if (!dbUser.isActive || dbUser.isSuspended) return null;
-  if (dbUser.tokenVersion > (user.tokenVersion ?? 0)) return null;
-  return user;
+  if (!dbUser) return { ok: false, reason: "USER_NOT_FOUND" };
+  if (dbUser.isSuspended) return { ok: false, reason: "USER_SUSPENDED" };
+  if (!dbUser.isActive) return { ok: false, reason: "USER_INACTIVE" };
+  if (dbUser.tokenVersion > (user.tokenVersion ?? 0)) {
+    return { ok: false, reason: "SESSION_REVOKED" };
+  }
+
+  // The database is the authority. Both are required columns; the token's
+  // copy is only a fallback for a row that somehow lacks one.
+  const role = dbUser.role ?? user.role;
+  const schoolId = dbUser.schoolId ?? user.schoolId;
+  const mustChangePassword = dbUser.mustChangePassword === true;
+  const impersonating = Boolean(user.impersonatedBy);
+
+  if (dbUser.mfaEnabled === true && !user.mfaVerified && !impersonating) {
+    return { ok: false, reason: "MFA_REQUIRED" };
+  }
+  if (mustChangePassword && !options.allowPendingPasswordChange && !impersonating) {
+    return { ok: false, reason: "PASSWORD_CHANGE_REQUIRED" };
+  }
+  return { ok: true, user: { ...user, role, schoolId, mustChangePassword } };
+}
+
+async function verifyCurrentSession(
+  user: SessionUser,
+  options: SessionOptions = {},
+): Promise<SessionUser | null> {
+  const check = await evaluateIdentity(user, options);
+  return check.ok ? check.user : null;
 }
 
 /**
@@ -160,10 +268,10 @@ async function verifyCurrentSession(user: SessionUser): Promise<SessionUser | nu
  * Raw JWT reads are intentionally kept behind getRawSession() for diagnostics
  * only, so revoked/suspended accounts are not honoured until JWT expiry.
  */
-export async function getSession() {
+export async function getSession(options: SessionOptions = {}) {
   const session = await getRawSession();
   if (!session) return null;
-  return verifyCurrentSession(session);
+  return verifyCurrentSession(session, options);
 }
 
 export function sessionCookie(token: string) {
@@ -207,6 +315,12 @@ export type SessionDenial =
   | "USER_INACTIVE"
   | "USER_SUSPENDED"
   | "SESSION_REVOKED"
+  // The account has a second factor enrolled and this token was not issued
+  // after verifying it.
+  | "MFA_REQUIRED"
+  // The account is still on a temporary password (read from the database, so
+  // it applies to cookie and bearer sessions alike).
+  | "PASSWORD_CHANGE_REQUIRED"
   // Not a refusal on the merits: the database could not be reached to confirm
   // identity state. Callers must answer 503, not 401 — see isUnavailable().
   | "IDENTITY_UNVERIFIABLE";
@@ -221,7 +335,10 @@ export type SessionCheck =
  * enforcement — a diagnostic that disagrees with the real check is worse than
  * none, because it sends you looking in the wrong place.
  */
-export async function checkRole(allowed: UserRole[]): Promise<SessionCheck> {
+export async function checkRole(
+  allowed: readonly UserRole[],
+  options: SessionOptions = {},
+): Promise<SessionCheck> {
   const cookieToken = (await cookies()).get(SESSION_COOKIE)?.value;
   const authHeader = (await headers()).get("authorization") || "";
   const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
@@ -233,33 +350,28 @@ export async function checkRole(allowed: UserRole[]): Promise<SessionCheck> {
   // past its token expiry (or an invalid/revoked signature).
   if (!user) return { ok: false, reason: "BAD_SIGNATURE_OR_EXPIRED" };
 
-  if (!allowed.includes(user.role)) return { ok: false, reason: "WRONG_ROLE", role: user.role };
-
+  // Same account-state check as getSession/requireRole (suspension,
+  // revocation, MFA state, pending password change) — and the role that is
+  // matched is the database's, not the token's.
+  let check: IdentityCheck;
   try {
-    const dbUser = await prisma.user.findUnique({
-      where: { id: user.id },
-      select: { tokenVersion: true, isActive: true, isSuspended: true },
-    });
-    if (!dbUser) return { ok: false, reason: "USER_NOT_FOUND", role: user.role };
-    if (dbUser.isSuspended) return { ok: false, reason: "USER_SUSPENDED", role: user.role };
-    if (!dbUser.isActive) return { ok: false, reason: "USER_INACTIVE", role: user.role };
-    if (dbUser.tokenVersion > (user.tokenVersion ?? 0)) {
-      return { ok: false, reason: "SESSION_REVOKED", role: user.role };
-    }
+    check = await evaluateIdentity(user, options);
   } catch (error) {
     // Matches requireRole: fail CLOSED. This lookup is the ONLY thing that
     // sees suspensions and revocations, so allowing the request through on a
     // database error left a suspended user authorised for the remaining
     // lifetime of their session token. Reported as its own reason so the
     // caller can answer 503 rather than 401.
-    logger.error("Identity state lookup failed — denying request", {
-      userId: user.id,
-      error: String(error),
-    });
+    if (!(error instanceof IdentityCheckUnavailableError)) throw error;
     return { ok: false, reason: "IDENTITY_UNVERIFIABLE", role: user.role };
   }
+  if (!check.ok) return { ok: false, reason: check.reason, role: user.role };
 
-  return { ok: true, user };
+  if (!roleMatches(check.user.role, allowed)) {
+    return { ok: false, reason: "WRONG_ROLE", role: check.user.role };
+  }
+
+  return { ok: true, user: check.user };
 }
 
 /**
@@ -290,6 +402,10 @@ export function explainDenial(reason: SessionDenial): string {
       return "Your account is suspended.";
     case "SESSION_REVOKED":
       return "Your session was ended elsewhere — after a password change, role change, or sign-out-everywhere. Sign in again.";
+    case "MFA_REQUIRED":
+      return "This account uses two-factor authentication. Sign in again and enter your code.";
+    case "PASSWORD_CHANGE_REQUIRED":
+      return "Set a new password before continuing.";
     case "IDENTITY_UNVERIFIABLE":
       return "We could not confirm your account status just now. This is a temporary problem on our side — please try again in a moment.";
   }
@@ -323,9 +439,11 @@ export class IdentityCheckUnavailableError extends Error {
  * turn that into a 503; anything else propagates as a 500. Both are correct —
  * neither grants access.
  */
-export async function requireRole(allowed: UserRole[]) {
-  const user = await getSession();
-  if (!user || !allowed.includes(user.role)) return null;
+export async function requireRole(allowed: readonly UserRole[], options: SessionOptions = {}) {
+  const user = await getSession(options);
+  // roleMatches, not includes: DIRECTOR is admitted wherever ADMIN is. The
+  // platform SUPER_ADMIN inherits nothing — see lib/roles.ts.
+  if (!user || !roleMatches(user.role, allowed)) return null;
   return user;
 }
 
@@ -340,9 +458,9 @@ export async function requireRole(allowed: UserRole[]) {
  * Keeps the 401-vs-503 distinction correct without every handler needing a
  * try/catch around its auth call.
  */
-export async function requireRoleOr503(allowed: UserRole[]) {
+export async function requireRoleOr503(allowed: readonly UserRole[], options: SessionOptions = {}) {
   try {
-    const user = await requireRole(allowed);
+    const user = await requireRole(allowed, options);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     return user;
   } catch (error) {
@@ -381,4 +499,45 @@ export function assertNotImpersonating(user: { impersonatedBy?: string }) {
     );
   }
   return null;
+}
+
+/**
+ * MFA challenge token: issued after a CORRECT password when the account has a
+ * second factor enrolled. It is deliberately NOT a session:
+ *
+ *   • it is signed with a key derived for this purpose alone, so it cannot
+ *     verify as a session token and a session token cannot verify as it;
+ *   • it carries no role/school claims and lives for five minutes;
+ *   • the only consumer is POST /api/auth/mfa/verify, which exchanges it (plus
+ *     a valid TOTP/recovery code) for a real session.
+ *
+ * It binds the tokenVersion at issue, so a password reset or suspension
+ * between the two steps kills the challenge as well.
+ */
+export const MFA_CHALLENGE_TTL_JOSE = "5m";
+
+export async function signMfaChallenge(input: { userId: string; tokenVersion: number }) {
+  return new SignJWT({ purpose: "mfa", tokenVersion: input.tokenVersion })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(input.userId)
+    .setIssuedAt()
+    .setExpirationTime(MFA_CHALLENGE_TTL_JOSE)
+    .sign(deriveKey(KEY_PURPOSE.mfaChallenge));
+}
+
+export async function verifyMfaChallenge(
+  token: string,
+): Promise<{ userId: string; tokenVersion: number } | null> {
+  try {
+    const { payload } = await jwtVerify(token, deriveKey(KEY_PURPOSE.mfaChallenge), {
+      algorithms: ["HS256"],
+    });
+    if (payload.purpose !== "mfa" || !payload.sub) return null;
+    return {
+      userId: payload.sub,
+      tokenVersion: typeof payload.tokenVersion === "number" ? payload.tokenVersion : 0,
+    };
+  } catch {
+    return null;
+  }
 }

@@ -18,6 +18,11 @@ enum UserRole {
   PARENT
   STUDENT
   IT_STUDENT
+  PROPRIETOR
+  PRINCIPAL
+  VICE_PRINCIPAL
+  LIBRARIAN
+  NURSE
 }
 
 enum ApplicationStatus {
@@ -71,6 +76,7 @@ enum AlertDeliveryStatus {
   SENT
   FAILED
   SKIPPED
+  DELIVERED
 }
 
 enum AttendanceCorrectionStatus {
@@ -118,6 +124,9 @@ enum NotificationKind {
   BROADCAST
   ADMISSION_UPDATE
   SYSTEM
+  CLOCK_IN
+  CLOCK_IN_LATE
+  CLOCK_OUT
 }
 
 enum SubjectCategory {
@@ -176,52 +185,101 @@ model School {
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
 
-  users                   User[]
-  applications            AdmissionApplication[]
-  auditLogs               AuditLog[]
-  classes                 SchoolClass[]
-  teacherProfiles         TeacherProfile[]
-  parentProfiles          ParentProfile[]
-  studentProfiles         StudentProfile[]
-  teacherClassAssignments TeacherClassAssignment[]
-  attendanceSessions      AttendanceSession[]
-  attendanceAlertJobs     AttendanceAlertJob[]
-  correctionRequests      AttendanceCorrectionRequest[]
-  feeInvoices             FeeInvoice[]
-  feePayments             FeePayment[]
-  feePaymentCorrections   FeePaymentCorrection[]
-  examQuestionVersions    ExamQuestionVersion[]
-  examSnapshots           ExamSnapshot[]
-  examSnapshotQuestions   ExamSnapshotQuestion[]
-  feePaymentAttempts      FeePaymentAttempt[]
-  reportCards              ReportCard[]
-  examGradebookSyncs       ExamGradebookSync[]
-  itEnrollments            ItEnrollment[]
-  notificationJobs        NotificationJob[]
-  userNotifications       UserNotification[]
-  notificationPreferences NotificationPreference[]
-  feeStructures           FeeStructure[]
-  subjects                Subject[]
-  studentSubjects         StudentSubject[]
-  gradebooks              SubjectGradebook[]
-  exams                   Exam[]
-  newsPosts               NewsPost[]
-  staffInvites            StaffInvite[]
-  idempotencyRecords      IdempotencyRecord[]
-  expenses                Expense[]
-  budgets                 Budget[]
-  staffAttendanceEvents   StaffAttendanceEvent[]
-  subscription            Subscription?
-  branding                TenantBranding?
-  messageThreads          MessageThread[]
-  messages                Message[]
-  behaviorRecords         BehaviorRecord[]
-  academicSessions        AcademicSession[]
-  terms                   Term[]
-  studentEnrolments       StudentEnrolment[]
-  timetableSlots          TimetableSlot[]
-  contactEnquiries      ContactEnquiry[]
-  cbtAttempts           CbtAttempt[]
+  users                        User[]
+  applications                 AdmissionApplication[]
+  auditLogs                    AuditLog[]
+  classes                      SchoolClass[]
+  teacherProfiles              TeacherProfile[]
+  parentProfiles               ParentProfile[]
+  studentProfiles              StudentProfile[]
+  teacherClassAssignments      TeacherClassAssignment[]
+  attendanceSessions           AttendanceSession[]
+  attendanceAlertJobs          AttendanceAlertJob[]
+  correctionRequests           AttendanceCorrectionRequest[]
+  feeInvoices                  FeeInvoice[]
+  feePayments                  FeePayment[]
+  feePaymentCorrections        FeePaymentCorrection[]
+  examQuestionVersions         ExamQuestionVersion[]
+  examSnapshots                ExamSnapshot[]
+  examSnapshotQuestions        ExamSnapshotQuestion[]
+  feePaymentAttempts           FeePaymentAttempt[]
+  reportCards                  ReportCard[]
+  examGradebookSyncs           ExamGradebookSync[]
+  itEnrollments                ItEnrollment[]
+  notificationJobs             NotificationJob[]
+  userNotifications            UserNotification[]
+  notificationPreferences      NotificationPreference[]
+  feeStructures                FeeStructure[]
+  subjects                     Subject[]
+  studentSubjects              StudentSubject[]
+  gradebooks                   SubjectGradebook[]
+  exams                        Exam[]
+  newsPosts                    NewsPost[]
+  staffInvites                 StaffInvite[]
+  idempotencyRecords           IdempotencyRecord[]
+  expenses                     Expense[]
+  budgets                      Budget[]
+  staffAttendanceEvents        StaffAttendanceEvent[]
+  subscription                 Subscription?
+  branding                     TenantBranding?
+  messageThreads               MessageThread[]
+  messages                     Message[]
+  behaviorRecords              BehaviorRecord[]
+  academicSessions             AcademicSession[]
+  terms                        Term[]
+  studentEnrolments            StudentEnrolment[]
+  timetableSlots               TimetableSlot[]
+  contactEnquiries             ContactEnquiry[]
+  cbtAttempts                  CbtAttempt[]
+  /// Typed per-school settings (lib/settings.ts).
+  settings                     Json?
+  /// Platform-set module switches, enforced by requireModule(). Written only by
+  /// the super-admin schools console AFTER the famex-port release: a key that is
+  /// explicitly `false` here blocks that module's API. The older `modules`
+  /// column stays display-only so no existing school loses access on deploy.
+  moduleOverrides              Json?
+  /// Meta WhatsApp Cloud API phone-number id that routes inbound webhooks to
+  /// this school (one number per school).
+  whatsappPhoneNumberId        String?                            @unique
+  ledgerAccounts               LedgerAccount[]
+  ledgerJournals               LedgerJournal[]
+  ledgerLines                  LedgerLine[]
+  feeDiscounts                 FeeDiscount[]
+  feeRefunds                   FeeRefund[]
+  feeCredits                   FeeCredit[]
+  gatewaySettlements           GatewaySettlement[]
+  termResults                  TermResult[]
+  termResultSubjects           TermResultSubject[]
+  classTermResults             ClassTermResult[]
+  promotionRecords             PromotionRecord[]
+  newsPostRecipients           NewsPostRecipient[]
+  studentActivationTokens      StudentActivationToken[]
+  guardianContactVerifications GuardianContactVerificationToken[]
+  documentSequences            DocumentSequence[]
+  dailyAttendanceSessions      DailyAttendanceSession[]
+  studentClockEvents           StudentClockEvent[]
+  stageConfigs                 StageConfig[]
+  gradeBands                   GradeBand[]
+  mfaRecoveryCodes             MfaRecoveryCode[]
+  feeInstalmentPlans           FeeInstalmentPlan[]
+  feeInstalments               FeeInstalment[]
+  resultCorrectionRequests     ResultCorrectionRequest[]
+  messageTemplates             MessageTemplate[]
+  communicationConsents        CommunicationConsent[]
+  whatsappInboundMessages      WhatsAppInboundMessage[]
+  assignments                  Assignment[]
+  assignmentSubmissions        AssignmentSubmission[]
+  virtualClassSessions         VirtualClassSession[]
+  virtualClassJoins            VirtualClassJoin[]
+  gatewaySettlementPayments    GatewaySettlementPayment[]
+  feeCreditApplications        FeeCreditApplication[]
+  examOfflinePackets           ExamOfflinePacket[]
+  clinicVisits                 ClinicVisit[]
+  medicalAlerts                MedicalAlert[]
+  libraryBooks                 LibraryBook[]
+  libraryLoans                 LibraryLoan[]
+  inventoryAssets              InventoryAsset[]
+  inventoryMovements           InventoryMovement[]
 }
 
 model User {
@@ -239,23 +297,33 @@ model User {
   updatedAt          DateTime  @updatedAt
   mustChangePassword Boolean   @default(false)
 
-  school                      School                        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  refreshTokens               RefreshToken[]
-  passwordResetTokens         PasswordResetToken[]
-  auditLogs                   AuditLog[]
-  teacherProfile              TeacherProfile?
-  studentProfile              StudentProfile?
-  parentProfile               ParentProfile?
-  requestedCorrectionRequests AttendanceCorrectionRequest[] @relation("CorrectionRequester")
-  reviewedCorrectionRequests  AttendanceCorrectionRequest[] @relation("CorrectionReviewer")
-  itEnrollments               ItEnrollment[]
-  userNotifications           UserNotification[]
-  newsPosts                   NewsPost[]
-  messageParticipants         MessageParticipant[]
-  sentMessages                Message[]
-  notificationPreference      NotificationPreference?
-  cbtAttempts                 CbtAttempt[]
-  reviewedCbtQuestions        CbtQuestion[]                  @relation("CbtQuestionReviewer")
+  school                       School                             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  refreshTokens                RefreshToken[]
+  passwordResetTokens          PasswordResetToken[]
+  auditLogs                    AuditLog[]
+  teacherProfile               TeacherProfile?
+  studentProfile               StudentProfile?
+  parentProfile                ParentProfile?
+  requestedCorrectionRequests  AttendanceCorrectionRequest[]      @relation("CorrectionRequester")
+  reviewedCorrectionRequests   AttendanceCorrectionRequest[]      @relation("CorrectionReviewer")
+  itEnrollments                ItEnrollment[]
+  userNotifications            UserNotification[]
+  newsPosts                    NewsPost[]
+  messageParticipants          MessageParticipant[]
+  sentMessages                 Message[]
+  notificationPreference       NotificationPreference?
+  cbtAttempts                  CbtAttempt[]
+  reviewedCbtQuestions         CbtQuestion[]                      @relation("CbtQuestionReviewer")
+  mfaEnabled                   Boolean                            @default(false)
+  mfaSecretEncrypted           String?
+  mfaEnrolledAt                DateTime?
+  /// Highest TOTP time-step already accepted for this user (replay guard).
+  mfaLastTotpStep              Int?
+  notificationJobs             NotificationJob[]
+  studentActivationTokens      StudentActivationToken[]
+  guardianContactVerifications GuardianContactVerificationToken[]
+  mfaRecoveryCodes             MfaRecoveryCode[]
+  communicationConsents        CommunicationConsent[]
 
   @@unique([schoolId, email])
   @@index([schoolId, role])
@@ -290,7 +358,9 @@ model TeacherProfile {
   exams                 Exam[]
   staffAttendanceEvents StaffAttendanceEvent[]
 
-  behaviorRecords BehaviorRecord[]
+  behaviorRecords      BehaviorRecord[]
+  assignments          Assignment[]
+  virtualClassSessions VirtualClassSession[]
 
   @@index([schoolId, displayName])
 }
@@ -306,14 +376,17 @@ model ParentProfile {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  school             School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  studentLinks       ParentStudentLink[]
-  attendanceJobs     AttendanceAlertJob[]
-  feeInvoices        FeeInvoice[]
-  feePayments        FeePayment[]
-  feePaymentAttempts FeePaymentAttempt[]
-  reportCards        ReportCard[]
+  school                  School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentLinks            ParentStudentLink[]
+  attendanceJobs          AttendanceAlertJob[]
+  feeInvoices             FeeInvoice[]
+  feePayments             FeePayment[]
+  feePaymentAttempts      FeePaymentAttempt[]
+  reportCards             ReportCard[]
+  feeCredits              FeeCredit[]
+  newsPostRecipients      NewsPostRecipient[]
+  whatsappInboundMessages WhatsAppInboundMessage[]
 
   @@index([schoolId, displayName])
 }
@@ -329,17 +402,24 @@ model SchoolClass {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  school             School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  students           StudentProfile[]
-  teacherAssignments TeacherClassAssignment[]
-  attendanceSessions AttendanceSession[]
-  gradebooks         SubjectGradebook[]
-  exams              Exam[]
-  enrolments         StudentEnrolment[]
-  timetableSlots     TimetableSlot[]
+  school               School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  students             StudentProfile[]
+  teacherAssignments   TeacherClassAssignment[]
+  attendanceSessions   AttendanceSession[]
+  gradebooks           SubjectGradebook[]
+  exams                Exam[]
+  enrolments           StudentEnrolment[]
+  timetableSlots       TimetableSlot[]
+  stage                SchoolStage              @default(JUNIOR_SECONDARY)
+  targetedNewsPosts    NewsPost[]
+  termResults          TermResult[]
+  classTermResults     ClassTermResult[]
+  assignments          Assignment[]
+  virtualClassSessions VirtualClassSession[]
 
   @@unique([schoolId, displayName])
   @@index([schoolId, level, arm])
+  @@index([schoolId, stage])
 }
 
 model StudentProfile {
@@ -362,31 +442,52 @@ model StudentProfile {
   updatedAt              DateTime @updatedAt
   admissionApplicationId String?  @unique
 
-  school               School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  currentClass         SchoolClass           @relation(fields: [currentClassId], references: [id], onDelete: Restrict)
-  user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
-  attendanceEntries    AttendanceEntry[]
-  parentLinks          ParentStudentLink[]
-  attendanceJobs       AttendanceAlertJob[]
-  feeInvoices          FeeInvoice[]
-  feePayments          FeePayment[]
-  feePaymentAttempts   FeePaymentAttempt[]
-  reportCards          ReportCard[]
-  gradebookEntries     GradebookEntry[]
-  examAttempts         ExamAttempt[]
-  examRetakes           ExamRetake[]
-  examGradebookSyncs   ExamGradebookSync[]
-  admissionApplication AdmissionApplication? @relation("AdmissionEnrollment", fields: [admissionApplicationId], references: [id], onDelete: SetNull)
-  messageThreads       MessageThread[]
-  behaviorRecords      BehaviorRecord[]
-  enrolments           StudentEnrolment[]
-  studentSubjects      StudentSubject[]
-  cbtAttempts          CbtAttempt[]
+  school                       School                             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  currentClass                 SchoolClass                        @relation(fields: [currentClassId], references: [id], onDelete: Restrict)
+  user                         User?                              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  attendanceEntries            AttendanceEntry[]
+  parentLinks                  ParentStudentLink[]
+  attendanceJobs               AttendanceAlertJob[]
+  feeInvoices                  FeeInvoice[]
+  feePayments                  FeePayment[]
+  feePaymentAttempts           FeePaymentAttempt[]
+  reportCards                  ReportCard[]
+  gradebookEntries             GradebookEntry[]
+  examAttempts                 ExamAttempt[]
+  examRetakes                  ExamRetake[]
+  examGradebookSyncs           ExamGradebookSync[]
+  admissionApplication         AdmissionApplication?              @relation("AdmissionEnrollment", fields: [admissionApplicationId], references: [id], onDelete: SetNull)
+  messageThreads               MessageThread[]
+  behaviorRecords              BehaviorRecord[]
+  enrolments                   StudentEnrolment[]
+  studentSubjects              StudentSubject[]
+  cbtAttempts                  CbtAttempt[]
+  lifecycleStatus              StudentLifecycleStatus             @default(ACTIVE)
+  graduatedAt                  DateTime?
+  deactivatedAt                DateTime?
+  alumniNumber                 String?
+  dataRetentionUntil           DateTime?
+  ledgerLines                  LedgerLine[]
+  feeDiscounts                 FeeDiscount[]
+  feeRefunds                   FeeRefund[]
+  feeCredits                   FeeCredit[]
+  termResults                  TermResult[]
+  promotionRecords             PromotionRecord[]
+  activationTokens             StudentActivationToken[]
+  guardianContactVerifications GuardianContactVerificationToken[]
+  clockEvents                  StudentClockEvent[]
+  feeInstalmentPlans           FeeInstalmentPlan[]
+  resultCorrectionRequests     ResultCorrectionRequest[]
+  assignmentSubmissions        AssignmentSubmission[]
+  virtualClassJoins            VirtualClassJoin[]
+  examOfflinePackets           ExamOfflinePacket[]
 
   @@unique([schoolId, studentId])
+  @@unique([schoolId, alumniNumber], name: "StudentProfile_schoolId_alumniNumber_key")
   @@index([currentClassId, isActive])
   @@index([schoolId, displayName])
   @@index([schoolId])
+  @@index([schoolId, lifecycleStatus])
 }
 
 model ParentStudentLink {
@@ -593,14 +694,22 @@ model FeeInvoice {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  school          School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  studentProfile  StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
-  parentProfile   ParentProfile?      @relation(fields: [parentProfileId], references: [id], onDelete: SetNull)
-  term            Term?               @relation("InvoiceTerm", fields: [termId], references: [id], onDelete: SetNull)
-  items           FeeInvoiceItem[]
-  payments        FeePayment[]
-  paymentAttempts FeePaymentAttempt[]
-  corrections     FeePaymentCorrection[]
+  school             School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentProfile     StudentProfile         @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  parentProfile      ParentProfile?         @relation(fields: [parentProfileId], references: [id], onDelete: SetNull)
+  term               Term?                  @relation("InvoiceTerm", fields: [termId], references: [id], onDelete: SetNull)
+  items              FeeInvoiceItem[]
+  payments           FeePayment[]
+  paymentAttempts    FeePaymentAttempt[]
+  corrections        FeePaymentCorrection[]
+  /// Approved discounts / applied credits, maintained by the fee-adjustment
+  /// service in the same transaction as the document that changes them.
+  amountDiscounted   Int                    @default(0)
+  amountCredited     Int                    @default(0)
+  discounts          FeeDiscount[]
+  refunds            FeeRefund[]
+  instalmentPlans    FeeInstalmentPlan[]
+  creditApplications FeeCreditApplication[]
 
   /// One invoice per student per term when raised from a structure. This is
   /// what makes generation safely re-runnable.
@@ -642,11 +751,14 @@ model FeePayment {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  invoice        FeeInvoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
-  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
-  parentProfile  ParentProfile? @relation(fields: [parentProfileId], references: [id], onDelete: Restrict)
-  corrections    FeePaymentCorrection[]
+  school          School                    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  invoice         FeeInvoice                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  studentProfile  StudentProfile            @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  parentProfile   ParentProfile?            @relation(fields: [parentProfileId], references: [id], onDelete: Restrict)
+  corrections     FeePaymentCorrection[]
+  refunds         FeeRefund[]
+  feeCredits      FeeCredit[]
+  settlementMatch GatewaySettlementPayment?
 
   @@index([schoolId, paidAt])
   @@index([invoiceId, paidAt])
@@ -656,20 +768,24 @@ model FeePayment {
 
 /// Append-only compensating entry. Negative amountDelta reverses a posted receipt.
 model FeePaymentCorrection {
-  id           String   @id @default(cuid())
-  paymentId    String   @unique
-  invoiceId    String
-  schoolId     String
-  amountDelta  Int
-  action       String
-  reason       String
-  reference    String   @unique
-  actorUserId  String
-  createdAt    DateTime @default(now())
+  id          String   @id @default(cuid())
+  /// Not unique: a payment may carry several partial provider reversals. The
+  /// FeePaymentCorrection_guard trigger caps the total at the payment amount
+  /// and allows at most one VOID.
+  paymentId   String
+  invoiceId   String
+  schoolId    String
+  amountDelta Int
+  action      String
+  reason      String
+  reference   String   @unique
+  actorUserId String
+  createdAt   DateTime @default(now())
 
   payment FeePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   invoice FeeInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   school  School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  refund  FeeRefund?
 
   @@index([schoolId])
   @@index([paymentId, createdAt])
@@ -729,10 +845,13 @@ model ReportCard {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
-  school         School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  studentProfile StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
-  parentProfile  ParentProfile?      @relation(fields: [parentProfileId], references: [id], onDelete: SetNull)
-  subjects       ReportCardSubject[]
+  school           School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentProfile   StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  parentProfile    ParentProfile?      @relation(fields: [parentProfileId], references: [id], onDelete: SetNull)
+  subjects         ReportCardSubject[]
+  /// Opaque public verification code carried by the QR / verify URL. The
+  /// readable reportNumber is NEVER accepted by the public page.
+  verificationCode String              @unique @default(dbgenerated("('rc_'::text || replace((gen_random_uuid())::text, '-'::text, ''::text))"))
 
   @@index([schoolId, status, generatedAt])
   @@index([studentProfileId, generatedAt])
@@ -857,12 +976,20 @@ model NotificationJob {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  recipientUserId   String?
+  providerMessageId String?
+  deliveredAt       DateTime?
+  costKobo          Int?
+  templateKey       String?
+  recipientUser     User?     @relation(fields: [recipientUserId], references: [id], onDelete: SetNull)
 
   @@index([schoolId, status, nextAttemptAt])
   @@index([schoolId, kind, createdAt])
   @@index([schoolId, channel, status])
   @@index([status, nextAttemptAt])
+  @@index([providerMessageId])
+  @@index([recipientUserId])
 }
 
 /// Per-user notification opt-outs.
@@ -990,10 +1117,11 @@ model SubjectGradebook {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  school         School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  classroom      SchoolClass      @relation(fields: [classId], references: [id], onDelete: Cascade)
-  teacherProfile TeacherProfile   @relation(fields: [teacherProfileId], references: [id], onDelete: Cascade)
-  entries        GradebookEntry[]
+  school             School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classroom          SchoolClass               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherProfile     TeacherProfile            @relation(fields: [teacherProfileId], references: [id], onDelete: Cascade)
+  entries            GradebookEntry[]
+  correctionRequests ResultCorrectionRequest[]
 
   @@unique([classId, subjectName, sessionLabel, termLabel])
   @@index([schoolId, status, updatedAt])
@@ -1018,9 +1146,10 @@ model GradebookEntry {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  gradebook      SubjectGradebook @relation(fields: [gradebookId], references: [id], onDelete: Restrict)
-  studentProfile StudentProfile   @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
-  examSyncs      ExamGradebookSync[]
+  gradebook          SubjectGradebook          @relation(fields: [gradebookId], references: [id], onDelete: Restrict)
+  studentProfile     StudentProfile            @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  examSyncs          ExamGradebookSync[]
+  correctionRequests ResultCorrectionRequest[]
 
   @@unique([gradebookId, studentProfileId])
   @@index([studentProfileId, updatedAt])
@@ -1054,49 +1183,50 @@ model ExamGradebookSync {
 }
 
 model Exam {
-  id               String     @id @default(cuid())
-  schoolId         String
-  classId          String
-  teacherProfileId String
+  id                 String     @id @default(cuid())
+  schoolId           String
+  classId            String
+  teacherProfileId   String
   /// Null only for legacy exams created before term-aware CBT was introduced.
-  termId           String?
-  subjectName      String
-  title            String
-  examType         String     @default("CA")
+  termId             String?
+  subjectName        String
+  title              String
+  examType           String     @default("CA")
   /// Programme category for PRACTICE exams: WAEC, JAMB, JUNIOR_WAEC, OTHER.
-  practiceCategory String?
+  practiceCategory   String?
   /// Optional destination in the cumulative term gradebook (CA1/CA2/MIDTERM/ASSIGNMENT/EXAM).
   gradebookComponent String?
-  durationMinutes  Int        @default(30)
-  totalMarks       Int        @default(0)
-  passMark         Int        @default(40)
-  instructions     String?
-  shuffleQuestions Boolean    @default(true)
-  status           ExamStatus @default(DRAFT)
-  resultsReleased  Boolean    @default(false)
-  scheduledFor     DateTime?
+  durationMinutes    Int        @default(30)
+  totalMarks         Int        @default(0)
+  passMark           Int        @default(40)
+  instructions       String?
+  shuffleQuestions   Boolean    @default(true)
+  status             ExamStatus @default(DRAFT)
+  resultsReleased    Boolean    @default(false)
+  scheduledFor       DateTime?
   /// Close of the sitting window. A student may start any time between
   /// scheduledFor and this. Null means "no closing time" — the old behaviour,
   /// so nothing existing changes.
-  availableUntil   DateTime?
+  availableUntil     DateTime?
   /// Separate theory allowance, alongside durationMinutes for objectives.
-  theoryMinutes    Int?       @default(0)
+  theoryMinutes      Int?       @default(0)
   /// Set when the exam is tied to a catalogued Subject, which is what lets us
   /// show it only to students who actually take it. Null = legacy/free-text.
-  subjectId        String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  subjectId          String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
-  school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  classroom      SchoolClass    @relation(fields: [classId], references: [id], onDelete: Cascade)
-  teacherProfile TeacherProfile @relation(fields: [teacherProfileId], references: [id], onDelete: Cascade)
-  term           Term?          @relation(fields: [termId], references: [id], onDelete: Restrict)
-  subject        Subject?       @relation("ExamSubject", fields: [subjectId], references: [id], onDelete: SetNull)
-  questions        ExamQuestion[]
-  snapshots        ExamSnapshot[]
-  attempts         ExamAttempt[]
-  retakes          ExamRetake[]
-  gradebookSyncs   ExamGradebookSync[]
+  school         School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classroom      SchoolClass         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherProfile TeacherProfile      @relation(fields: [teacherProfileId], references: [id], onDelete: Cascade)
+  term           Term?               @relation(fields: [termId], references: [id], onDelete: Restrict)
+  subject        Subject?            @relation("ExamSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  questions      ExamQuestion[]
+  snapshots      ExamSnapshot[]
+  attempts       ExamAttempt[]
+  retakes        ExamRetake[]
+  gradebookSyncs ExamGradebookSync[]
+  offlinePackets ExamOfflinePacket[]
 
   @@index([schoolId, status, createdAt])
   @@index([termId])
@@ -1120,7 +1250,7 @@ model ExamQuestion {
   archivedAt   DateTime?
   createdAt    DateTime         @default(now())
 
-  exam     Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  exam          Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
   answers       ExamAnswer[]
   versions      ExamQuestionVersion[]
   snapshotItems ExamSnapshotQuestion[]
@@ -1142,9 +1272,9 @@ model ExamQuestionVersion {
   marks        Int
   createdAt    DateTime         @default(now())
 
-  school         School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  question       ExamQuestion         @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  snapshotItems  ExamSnapshotQuestion[]
+  school        School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  question      ExamQuestion           @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  snapshotItems ExamSnapshotQuestion[]
 
   @@unique([questionId, version])
   @@index([schoolId])
@@ -1153,7 +1283,7 @@ model ExamQuestionVersion {
 
 /// Frozen exam configuration at publication. A new published revision gets a new snapshot.
 model ExamSnapshot {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   schoolId         String
   examId           String
   revision         Int
@@ -1167,12 +1297,13 @@ model ExamSnapshot {
   shuffleQuestions Boolean
   scheduledFor     DateTime?
   availableUntil   DateTime?
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
 
-  school    School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  exam      Exam                   @relation(fields: [examId], references: [id], onDelete: Restrict)
-  questions ExamSnapshotQuestion[]
-  attempts  ExamAttempt[]
+  school         School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  exam           Exam                   @relation(fields: [examId], references: [id], onDelete: Restrict)
+  questions      ExamSnapshotQuestion[]
+  attempts       ExamAttempt[]
+  offlinePackets ExamOfflinePacket[]
 
   @@unique([examId, revision])
   @@index([schoolId])
@@ -1188,11 +1319,11 @@ model ExamSnapshotQuestion {
   questionVersionId String
   sortOrder         Int
 
-  school         School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  snapshot       ExamSnapshot        @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
-  question       ExamQuestion        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  school          School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  snapshot        ExamSnapshot        @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  question        ExamQuestion        @relation(fields: [questionId], references: [id], onDelete: Restrict)
   questionVersion ExamQuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
-  answers        ExamAnswer[]
+  answers         ExamAnswer[]
 
   @@unique([snapshotId, questionId])
   @@unique([snapshotId, sortOrder])
@@ -1201,42 +1332,54 @@ model ExamSnapshotQuestion {
 }
 
 model ExamAttempt {
-  id               String            @id @default(cuid())
-  examId           String
-  studentProfileId String
-  attemptNumber    Int               @default(1)
-  status           ExamAttemptStatus @default(IN_PROGRESS)
-  startedAt        DateTime          @default(now())
-  submittedAt      DateTime?
-  deadlineAt       DateTime
-  autoScore        Int               @default(0)
-  essayScore       Int               @default(0)
-  totalScore       Int               @default(0)
-  tabSwitches      Int               @default(0)
-  lastClientSequence Int             @default(0)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  id                 String            @id @default(cuid())
+  examId             String
+  studentProfileId   String
+  attemptNumber      Int               @default(1)
+  status             ExamAttemptStatus @default(IN_PROGRESS)
+  startedAt          DateTime          @default(now())
+  submittedAt        DateTime?
+  deadlineAt         DateTime
+  autoScore          Int               @default(0)
+  essayScore         Int               @default(0)
+  totalScore         Int               @default(0)
+  tabSwitches        Int               @default(0)
+  lastClientSequence Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  exam           Exam           @relation(fields: [examId], references: [id], onDelete: Restrict)
-  snapshotId     String
-  snapshot       ExamSnapshot   @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
-  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
-  answers        ExamAnswer[]
+  exam             Exam               @relation(fields: [examId], references: [id], onDelete: Restrict)
+  snapshotId       String
+  snapshot         ExamSnapshot       @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  studentProfile   StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  answers          ExamAnswer[]
+  /// Offline CBT (built on ExamSnapshot: snapshotId stays required).
+  metadata         Json?
+  /// Client-generated idempotency key of an offline sitting; unique per
+  /// exam+student so a replayed upload cannot create a second attempt.
+  clientAttemptId  String?
+  deliveryMode     ExamDeliveryMode   @default(ONLINE)
+  offlineStartedAt DateTime?
+  offlineEndedAt   DateTime?
+  resultAdoptedAt  DateTime?
+  offlinePacket    ExamOfflinePacket?
 
   @@unique([examId, studentProfileId, attemptNumber])
+  @@unique([examId, studentProfileId, clientAttemptId])
   @@index([examId, status])
   @@index([studentProfileId, createdAt])
+  @@index([studentProfileId, deliveryMode, status])
 }
 
 model ExamAnswer {
-  id           String   @id @default(cuid())
-  attemptId    String
+  id                 String   @id @default(cuid())
+  attemptId          String
   questionId         String
   snapshotQuestionId String
   response           String?
-  isCorrect    Boolean?
-  awardedMarks Int?
-  updatedAt    DateTime @updatedAt
+  isCorrect          Boolean?
+  awardedMarks       Int?
+  updatedAt          DateTime @updatedAt
 
   attempt          ExamAttempt          @relation(fields: [attemptId], references: [id], onDelete: Restrict)
   question         ExamQuestion         @relation(fields: [questionId], references: [id], onDelete: Restrict)
@@ -1273,10 +1416,15 @@ model NewsPost {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  author User?  @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  school        School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  author        User?               @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  audience      NewsAudience        @default(PUBLIC)
+  targetClassId String?
+  targetClass   SchoolClass?        @relation(fields: [targetClassId], references: [id], onDelete: SetNull)
+  recipients    NewsPostRecipient[]
 
   @@index([schoolId, isPublished, publishedAt])
+  @@index([schoolId, audience, targetClassId])
 }
 
 model AdmissionApplication {
@@ -1361,20 +1509,20 @@ model AdmissionDocument {
 
 /// Authenticated provider events that could not be matched/posted are retained for finance reconciliation.
 model PaymentReconciliationIssue {
-  id                  String   @id @default(cuid())
-  provider            String
-  reference           String
-  reason              String
-  expectedAmount      Int?
-  receivedAmount      Int?
-  receivedCurrency    String?
-  payload             Json?
-  status              String   @default("OPEN")
-  resolutionNote      String?
-  resolvedByUserId    String?
-  resolvedAt          DateTime?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id               String    @id @default(cuid())
+  provider         String
+  reference        String
+  reason           String
+  expectedAmount   Int?
+  receivedAmount   Int?
+  receivedCurrency String?
+  payload          Json?
+  status           String    @default("OPEN")
+  resolutionNote   String?
+  resolvedByUserId String?
+  resolvedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@unique([provider, reference])
   @@index([status, createdAt])
@@ -1469,11 +1617,11 @@ model IdempotencyRecord {
   requestHash String
   /**
    * Reservation protocol (C-001):
-   *   PROCESSING — the record is inserted BEFORE side effects run. It acts as
-   *                a mutual-exclusion lock (`lockedUntil`) so two concurrent
-   *                requests with the same key cannot both commit side effects.
-   *   COMPLETED — side effects are done; `response`/`statusCode` hold the
-   *               replay payload and retries are answered from this row.
+   * PROCESSING — the record is inserted BEFORE side effects run. It acts as
+   * a mutual-exclusion lock (`lockedUntil`) so two concurrent
+   * requests with the same key cannot both commit side effects.
+   * COMPLETED — side effects are done; `response`/`statusCode` hold the
+   * replay payload and retries are answered from this row.
    * Legacy rows written by the old create-after-mutation flow are backfilled
    * to COMPLETED by the atomic_idempotency_reservation migration.
    */
@@ -1504,10 +1652,17 @@ model Expense {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school           School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  approvalStatus   ExpenseApprovalStatus @default(APPROVED)
+  approvedByUserId String?
+  approvedAt       DateTime?
+  voidedAt         DateTime?
+  voidedByUserId   String?
+  voidReason       String?
 
   @@index([schoolId, spentAt])
   @@index([schoolId, category])
+  @@index([schoolId, voidedAt])
 }
 
 model Budget {
@@ -1547,6 +1702,8 @@ model StaffAttendanceEvent {
 
   school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacherProfile TeacherProfile @relation(fields: [teacherProfileId], references: [id], onDelete: Cascade)
+  geoLatitude    Decimal?       @db.Decimal(9, 6)
+  geoLongitude   Decimal?       @db.Decimal(9, 6)
 
   @@index([schoolId, workDate])
   @@index([teacherProfileId, workDate])
@@ -1842,10 +1999,14 @@ model AcademicSession {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school        School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  terms         Term[]
-  enrolments    StudentEnrolment[]
-  feeStructures FeeStructure[]
+  school           School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  terms            Term[]
+  enrolments       StudentEnrolment[]
+  feeStructures    FeeStructure[]
+  termResults      TermResult[]
+  classTermResults ClassTermResult[]
+  promotionsFrom   PromotionRecord[]  @relation("PromotionFrom")
+  promotionsTo     PromotionRecord[]  @relation("PromotionTo")
 
   @@unique([schoolId, label])
   @@index([schoolId, isCurrent])
@@ -1865,11 +2026,13 @@ model Term {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school        School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  session       AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  feeStructures FeeStructure[]
-  invoices      FeeInvoice[]    @relation("InvoiceTerm")
-  exams         Exam[]
+  school           School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session          AcademicSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  feeStructures    FeeStructure[]
+  invoices         FeeInvoice[]      @relation("InvoiceTerm")
+  exams            Exam[]
+  termResults      TermResult[]
+  classTermResults ClassTermResult[]
 
   @@unique([sessionId, index])
   @@index([schoolId, isCurrent])
@@ -1900,21 +2063,21 @@ model StudentEnrolment {
 }
 
 model TimetableSlot {
-  id        String   @id @default(cuid())
-  schoolId  String
-  classId   String
+  id          String   @id @default(cuid())
+  schoolId    String
+  classId     String
   /// e.g. MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY
-  dayOfWeek String
+  dayOfWeek   String
   /// 24h local start time, e.g. "08:00"
-  startTime String
-  endTime   String
+  startTime   String
+  endTime     String
   subjectName String
   teacherName String?
-  room      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  room        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  school    School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school    School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   classroom SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
   @@index([classId, dayOfWeek])
@@ -1927,38 +2090,38 @@ model TimetableSlot {
 // stored attempts so progress is visible. See CBT-PRACTICE-PLAN.md.
 
 model CbtSubject {
-  id          String         @id @default(cuid())
-  slug        String         @unique
-  name        String
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  name       String
   /// jss1 | jss2 | jss3 | ss1 | ss2 | ss3
-  classLevel  String
+  classLevel String
   /// junior | science | arts | commercial | general
-  department  String         @default("general")
-  questions   CbtQuestion[]
-  attempts    CbtAttempt[]
-  createdAt   DateTime       @default(now())
+  department String        @default("general")
+  questions  CbtQuestion[]
+  attempts   CbtAttempt[]
+  createdAt  DateTime      @default(now())
 
   @@index([classLevel])
 }
 
 model CbtQuestion {
-  id           String     @id @default(cuid())
-  subjectId    String
-  topic        String
+  id                      String    @id @default(cuid())
+  subjectId               String
+  topic                   String
   /// first | second | third; null for legacy questions without a verified term assignment.
-  term         String?
+  term                    String?
   /// 1 easy · 2 medium · 3 hard
-  difficulty   Int        @default(2)
-  stem         String
+  difficulty              Int       @default(2)
+  stem                    String
   /// JSON array of exactly 4 option strings
-  options      Json
+  options                 Json
   /// 0-3 index into options
-  correctIndex Int
-  explanation  String
+  correctIndex            Int
+  explanation             String
   /// curriculum | waec-style | neco-style | jamb-style
-  source       String     @default("curriculum")
+  source                  String    @default("curriculum")
   /// draft | reviewed | archived (legacy published rows are returned to draft by migration)
-  status                  String     @default("draft")
+  status                  String    @default("draft")
   reviewedByUserId        String?
   /// GitHub Actions dispatch actor; mutually exclusive with in-app reviewer.
   reviewedByExternalActor String?
@@ -1966,10 +2129,10 @@ model CbtQuestion {
   /// Citation to the exact approved curriculum or examination-board source.
   reviewReference         String?
   reviewNotes             String?
-  createdAt         DateTime   @default(now())
+  createdAt               DateTime  @default(now())
 
-  subject         CbtSubject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  reviewer        User?                 @relation("CbtQuestionReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  subject         CbtSubject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  reviewer        User?               @relation("CbtQuestionReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
   practiceAnswers CbtPracticeAnswer[]
 
   @@index([subjectId, status])
@@ -1978,44 +2141,44 @@ model CbtQuestion {
 }
 
 model CbtAttempt {
-  id                String     @id @default(cuid())
-  subjectId         String
+  id               String    @id @default(cuid())
+  subjectId        String
   /// practice | exam
-  mode              String
-  total             Int
-  correct           Int
-  skipped           Int
-  scorePct          Int
-  durationSeconds   Int
-  studentName       String?
-  studentEmail      String?
+  mode             String
+  total            Int
+  correct          Int
+  skipped          Int
+  scorePct         Int
+  durationSeconds  Int
+  studentName      String?
+  studentEmail     String?
   /// JSON array of { questionId, selectedIndex|null } for legacy attempts.
-  answers           Json
+  answers          Json
   /// Optional owner/tenant links are null only for attempts created before sessions were added.
-  userId            String?
-  schoolId          String?
-  studentProfileId  String?
-  classLevel        String?
+  userId           String?
+  schoolId         String?
+  studentProfileId String?
+  classLevel       String?
   /// topic | subject | mixed
-  practiceMode      String?
-  topic             String?
+  practiceMode     String?
+  topic            String?
   /// first | second | third; null for legacy attempts not filtered by term.
-  term              String?
-  subjectIds        Json?
-  questionIds       Json?
-  drawToken         String?
-  status            String     @default("COMPLETED")
-  isTimed           Boolean    @default(false)
-  deadlineAt        DateTime?
-  expiresAt         DateTime?
-  completedAt       DateTime?
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @default(now()) @updatedAt
+  term             String?
+  subjectIds       Json?
+  questionIds      Json?
+  drawToken        String?
+  status           String    @default("COMPLETED")
+  isTimed          Boolean   @default(false)
+  deadlineAt       DateTime?
+  expiresAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
 
-  subject         CbtSubject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  school          School?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
-  studentProfile  StudentProfile?    @relation(fields: [studentProfileId], references: [id], onDelete: SetNull)
+  subject         CbtSubject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  user            User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  school          School?             @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  studentProfile  StudentProfile?     @relation(fields: [studentProfileId], references: [id], onDelete: SetNull)
   practiceAnswers CbtPracticeAnswer[]
 
   @@index([subjectId, createdAt])
@@ -2045,14 +2208,14 @@ model CbtBankAttestation {
 }
 
 model CbtPracticeAnswer {
-  id            String      @id @default(cuid())
+  id            String   @id @default(cuid())
   attemptId     String
   questionId    String
   selectedIndex Int
   isCorrect     Boolean
   correctIndex  Int
   explanation   String
-  createdAt     DateTime    @default(now())
+  createdAt     DateTime @default(now())
 
   attempt  CbtAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   question CbtQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -2077,4 +2240,1221 @@ model ContactEnquiry {
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Famex port (Batch 0). Every model below carries schoolId and is covered by
+// eduos_apply_tenant_rls in prisma/migrations/2026121010*_famex_port_*.
+// ─────────────────────────────────────────────────────────────────────────
+
+enum WhatsAppInboundStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum StudentActivationChannel {
+  EMAIL
+  SMS
+}
+
+enum StudentActivationDeliveryStatus {
+  PENDING
+  ACCEPTED
+  FAILED
+}
+
+enum FeeInstalmentPlanStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ResultCorrectionStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum AssignmentSubmissionStatus {
+  SUBMITTED
+  GRADED
+  RETURNED
+}
+
+enum VirtualClassSessionStatus {
+  SCHEDULED
+  CANCELLED
+  ENDED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum LedgerSourceType {
+  OPENING_BALANCE
+  FEE_INVOICE
+  FEE_PAYMENT
+  FEE_CREDIT
+  FEE_DISCOUNT
+  FEE_REFUND
+  FEE_TRANSFER
+  GATEWAY_SETTLEMENT
+  EXPENSE
+  EXPENSE_VOID
+  MANUAL_ADJUSTMENT
+  /// EduPortal: an appended FeePaymentCorrection (void / refund) counter-entry.
+  FEE_PAYMENT_CORRECTION
+  /// EduPortal: an admissions PaymentTransaction that reached PAID.
+  ADMISSION_PAYMENT
+}
+
+enum FeeDiscountKind {
+  DISCOUNT
+  SCHOLARSHIP
+  BURSARY
+  WAIVER
+}
+
+enum FeeDiscountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FeeRefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FeeCreditStatus {
+  OPEN
+  PARTIALLY_APPLIED
+  APPLIED
+}
+
+enum GatewaySettlementStatus {
+  RECORDED
+  PARTIALLY_MATCHED
+  MATCHED
+}
+
+enum NewsAudience {
+  PUBLIC
+  ALL_PARENTS
+  CLASS_PARENTS
+  SELECTED_PARENTS
+}
+
+enum SchoolStage {
+  EARLY_YEARS
+  PRIMARY
+  JUNIOR_SECONDARY
+  SENIOR_SECONDARY
+}
+
+enum GradingMode {
+  PERCENTAGE
+  DESCRIPTOR
+}
+
+enum ExamDeliveryMode {
+  ONLINE
+  OFFLINE
+  SYNCED
+}
+
+enum ResultSource {
+  /// Written by a subject teacher in the gradebook. The normal path.
+  GRADEBOOK
+  /// Pulled from a CBT sitting because no gradebook line existed — a school
+  /// that runs every assessment on the CBT engine never opens a gradebook.
+  CBT
+  /// Set by hand outside the gradebook.
+  MANUAL
+}
+
+enum ClassResultStatus {
+  /// Being compiled; nothing visible to students or parents.
+  DRAFT
+  /// Marks final for the class, every line frozen. Report cards generate from
+  /// it.
+  COMPILED
+  /// Students and parents can see the term.
+  RELEASED
+}
+
+enum ResultLineStatus {
+  INCLUDED
+  EXCLUDED
+}
+
+enum PromotionStatus {
+  PENDING
+  PROMOTED
+  REPEATED
+  GRADUATED
+  WITHDRAWN
+  TRANSFERRED
+}
+
+model LedgerAccount {
+  id        String            @id @default(cuid())
+  schoolId  String
+  /// Human/accountant code — "1000" cash, "1200" fees receivable, "4000" fee
+  /// income. Unique per school.
+  code      String
+  name      String
+  type      LedgerAccountType
+  /// The well-known accounts the system itself posts to ("cash", "bank",
+  /// "fees_receivable", "student_credit", "fee_income", "discounts",
+  /// "refunds", "expense_default", "suspense"). Accounts created by hand for
+  /// a school's own expense categories carry no key. One per school.
+  systemKey String?
+  isActive  Boolean           @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  lines  LedgerLine[]
+
+  @@unique([schoolId, code])
+  @@unique([schoolId, systemKey])
+  @@index([schoolId, type])
+}
+
+model LedgerJournal {
+  id             String           @id @default(cuid())
+  schoolId       String
+  /// Readable reference, "JRN-2026-000042". Unique per school.
+  number         String
+  postedAt       DateTime         @default(now())
+  description    String
+  sourceType     LedgerSourceType
+  /// The document that caused this posting (a FeePayment id, an Expense id…).
+  /// Null only for opening balances and manual adjustments.
+  sourceId       String?
+  actorUserId    String?
+  /// Idempotency key (Rule 4). When present it is unique per school, so the
+  /// same webhook delivered twice posts one journal, not two.
+  idempotencyKey String?
+
+  /// Set on the counter-entry journal that reverses this one. `@unique` makes
+  /// a second reversal of the same journal impossible at the database level.
+  reversesJournalId String? @unique
+
+  createdAt DateTime     @default(now())
+  lines     LedgerLine[]
+
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  reverses   LedgerJournal? @relation("LedgerReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
+  reversedBy LedgerJournal? @relation("LedgerReversal")
+
+  @@unique([schoolId, number])
+  @@unique([schoolId, idempotencyKey])
+  @@index([schoolId, postedAt])
+  @@index([schoolId, sourceType, sourceId])
+}
+
+model LedgerLine {
+  id               String  @id @default(cuid())
+  schoolId         String
+  journalId        String
+  accountId        String
+  /// Signed kobo. Positive = debit, negative = credit.
+  /// Signed kobo (+debit / -credit). BIGINT: an INT4 leg overflows at NGN 21.4m.
+  amount           BigInt
+  memo             String?
+  /// Set when the line is about a specific pupil (fees receivable, a credit
+  /// carried for them). Lets statements and arrears reports be per-student
+  /// without a second book.
+  studentProfileId String?
+
+  createdAt DateTime @default(now())
+
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  journal        LedgerJournal   @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  account        LedgerAccount   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile? @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, accountId])
+  @@index([journalId])
+  @@index([schoolId, studentProfileId])
+}
+
+model FeeDiscount {
+  id                String            @id @default(cuid())
+  schoolId          String
+  invoiceId         String
+  studentProfileId  String
+  kind              FeeDiscountKind
+  /// Whole naira, matching the invoice document.
+  amountNaira       Int
+  reason            String
+  status            FeeDiscountStatus @default(PENDING)
+  requestedByUserId String
+  approvedByUserId  String?
+  approvedAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  invoice        FeeInvoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+  @@index([invoiceId])
+}
+
+model FeeRefund {
+  id                String          @id @default(cuid())
+  schoolId          String
+  paymentId         String
+  invoiceId         String
+  studentProfileId  String
+  amountNaira       Int
+  reason            String
+  status            FeeRefundStatus @default(PENDING)
+  /// Null only for provider-driven reversals (B-04: Paystack
+  /// refund.processed / chargeback events post their own refund document);
+  /// maker-checker refunds always record the requester.
+  requestedByUserId String?
+  approvedByUserId  String?
+  approvedAt        DateTime?
+  /// Provider idempotency key (Rule 4): the provider's own reversal event id,
+  /// unique so retried webhooks post a partial reversal exactly once. Null
+  /// for maker-checker refunds.
+  providerEventId   String?         @unique
+  /// B-16: payout proof — the bank/USSD/cheque reference the refund money
+  /// left under. Enforced by decideRefund on approval (a refund without
+  /// payout proof is an unexplained balance at month-end); null on pending/
+  /// rejected requests and provider-driven reversals.
+  /// The appended FeePaymentCorrection that carries this refund on the payment
+  /// (set in the approving transaction; FeePayment itself is never updated).
+  correctionId      String?         @unique
+  proofReference    String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  school         School                @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  invoice        FeeInvoice            @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  payment        FeePayment            @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile        @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  correction     FeePaymentCorrection? @relation(fields: [correctionId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+  @@index([paymentId])
+}
+
+model FeeCredit {
+  id                   String          @id @default(cuid())
+  schoolId             String
+  studentProfileId     String
+  parentProfileId      String?
+  amountNaira          Int
+  amountRemainingNaira Int
+  status               FeeCreditStatus @default(OPEN)
+  /// The payment that created this credit, when it came from an overpayment.
+  sourcePaymentId      String?
+  /// The credit this one was transferred from (F5-14), when applicable.
+  sourceCreditId       String?
+  createdByUserId      String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  school         School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile         @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  parentProfile  ParentProfile?         @relation(fields: [parentProfileId], references: [id], onDelete: Restrict)
+  sourcePayment  FeePayment?            @relation(fields: [sourcePaymentId], references: [id], onDelete: Restrict)
+  sourceCredit   FeeCredit?             @relation("FeeCreditSource", fields: [sourceCreditId], references: [id], onDelete: Restrict)
+  derivedCredits FeeCredit[]            @relation("FeeCreditSource")
+  applications   FeeCreditApplication[]
+
+  @@index([schoolId, studentProfileId, status])
+  @@index([schoolId, status])
+  @@index([sourcePaymentId])
+}
+
+model GatewaySettlement {
+  id               String                  @id @default(cuid())
+  schoolId         String
+  provider         String                  @default("PAYSTACK")
+  /// The payout reference from the gateway dashboard.
+  reference        String
+  settledAt        DateTime
+  grossKobo        BigInt
+  chargesKobo      BigInt                  @default(0)
+  netKobo          BigInt
+  /// How much of the gross matched known payment references (kobo).
+  matchedKobo      BigInt                  @default(0)
+  status           GatewaySettlementStatus @default(RECORDED)
+  recordedByUserId String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  school   School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  /// B-16: the payments this payout claimed, per reference.
+  payments GatewaySettlementPayment[]
+
+  @@unique([schoolId, reference])
+  @@index([schoolId, settledAt])
+}
+
+model TermResult {
+  id                         String           @id @default(cuid())
+  schoolId                   String
+  studentProfileId           String
+  classId                    String
+  /// EduPortal term linkage. sessionLabel/termIndex stay the compile key;
+  /// these are set whenever the term exists as a row (it always does for new
+  /// compilations) so results join to Exam.termId / FeeInvoice.termId.
+  sessionId                  String?
+  termId                     String?
+  sessionLabel               String
+  termIndex                  Int
+  termLabel                  String
+  status                     ResultLineStatus @default(INCLUDED)
+  /// Sum of every INCLUDED subject total.
+  totalScore                 Int              @default(0)
+  /// Number of INCLUDED subjects the total is divided by. Stored rather than
+  /// counted on read: a subject dropped later must not silently change a
+  /// result that was already compiled and printed.
+  subjectCount               Int              @default(0)
+  /// Whole-number percentage of the term.
+  average                    Int              @default(0)
+  grade                      String           @default("F9")
+  /// Position within the class for THIS term, e.g. "3rd of 42".
+  position                   String?
+  positionNumber             Int?
+  /// Running cumulative average across terms 1..N of the session. Equals
+  /// `average` in term 1; by term 3 it is the year average promotion reads.
+  cumulativeAverage          Int              @default(0)
+  cumulativeGrade            String           @default("F9")
+  /// How many terms the cumulative figure covers (1..3).
+  termsCounted               Int              @default(0)
+  /// Set when the class result was compiled. Present == frozen.
+  compiledAt                 DateTime?
+  compiledByUserId           String?
+  /// The class (form) teacher's remark, written HERE rather than on the report
+  /// card so it survives being written before the term's cards are generated
+  /// and cannot be wiped by a recompile. Card generation copies it across.
+  classTeacherRemark         String?
+  classTeacherRemarkByUserId String?
+  classTeacherRemarkAt       DateTime?
+  /// Head of school's remark, copied onto the card.
+  directorRemark             String?
+  /// When the next term begins — printed on the card, editable per term.
+  nextResumption             String?
+  /// Attendance for THIS term, snapshotted at compile time. Counting it at
+  /// print time meant a card reprinted a month later showed a different figure
+  /// as more registers were taken.
+  attendancePresent          Int              @default(0)
+  attendanceTotal            Int              @default(0)
+  /// Outstanding fees at compile time. Cumulative, not term-scoped — see the
+  /// note in the report-card generator.
+  feeBalance                 Int              @default(0)
+  /// Snapshot so nothing on the student has to be re-read at print time.
+  classNameSnapshot          String
+  createdAt                  DateTime         @default(now())
+  updatedAt                  DateTime         @updatedAt
+
+  school         School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  classroom      SchoolClass         @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subjects       TermResultSubject[]
+  session        AcademicSession?    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  term           Term?               @relation(fields: [termId], references: [id], onDelete: Restrict)
+
+  /// One result per student per term per session. Recompiling updates it.
+  @@unique([studentProfileId, sessionLabel, termIndex])
+  @@index([schoolId, sessionLabel, termIndex, classId])
+  @@index([classId, sessionLabel, termIndex, positionNumber])
+  @@index([termId])
+  @@index([sessionId])
+}
+
+model TermResultSubject {
+  id             String           @id @default(cuid())
+  /// Tenant column (Famex had none here): RLS and the fail-closed flip cover it.
+  schoolId       String
+  termResultId   String
+  /// Subject name as taught, matching SubjectGradebook.subjectName. A string,
+  /// not a FK: legacy gradebooks predate the Subject table, and renaming a
+  /// subject must not rewrite history.
+  subjectName    String
+  subjectId      String?
+  /// Where the scores came from — see ResultSource.
+  source         ResultSource     @default(GRADEBOOK)
+  status         ResultLineStatus @default(INCLUDED)
+  ca1            Int              @default(0)
+  ca2            Int              @default(0)
+  midterm        Int              @default(0)
+  assignment     Int              @default(0)
+  exam           Int              @default(0)
+  total          Int              @default(0)
+  grade          String           @default("F9")
+  /// CBT sittings rolled into this line (0 when none were sat).
+  cbtAttempts    Int              @default(0)
+  /// Sum of those sittings' scores, out of cbtMaxMarks.
+  cbtScore       Int              @default(0)
+  cbtMaxMarks    Int              @default(0)
+  /// The sitting the exam component came from, so a printed score can be traced
+  /// back to one attempt. Null when CBT was not the source.
+  cbtAttemptId   String?
+  /// Subject teacher's comment, copied from the gradebook at compile time so
+  /// the report card is a true snapshot.
+  comment        String?
+  /// Position within the class for THIS subject, and the class's mean total for
+  /// it — both printed on a report card ("3rd · class avg 61") and snapshotted
+  /// because they stop being computable once the roster changes.
+  positionNumber Int?
+  classAverage   Int              @default(0)
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  termResult TermResult @relation(fields: [termResultId], references: [id], onDelete: Cascade)
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@unique([termResultId, subjectName])
+  @@index([termResultId, sortOrder])
+  @@index([schoolId])
+}
+
+model ClassTermResult {
+  id               String            @id @default(cuid())
+  schoolId         String
+  classId          String
+  sessionId        String?
+  termId           String?
+  sessionLabel     String
+  termIndex        Int
+  termLabel        String
+  status           ClassResultStatus @default(DRAFT)
+  compiledAt       DateTime?
+  compiledByUserId String?
+  releasedAt       DateTime?
+  releasedByUserId String?
+  /// Counts as at compile time, so the screen can show what changed since.
+  studentCount     Int               @default(0)
+  classAverage     Int               @default(0)
+  highestAverage   Int               @default(0)
+  lowestAverage    Int               @default(0)
+  notes            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  classroom SchoolClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  session   AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  term      Term?            @relation(fields: [termId], references: [id], onDelete: Restrict)
+
+  @@unique([classId, sessionLabel, termIndex])
+  @@index([schoolId, sessionLabel, termIndex, status])
+  @@index([termId])
+  @@index([sessionId])
+}
+
+model PromotionRecord {
+  id               String           @id @default(cuid())
+  schoolId         String
+  studentProfileId String
+  fromSessionId    String
+  fromSessionLabel String
+  toSessionId      String?
+  toSessionLabel   String?
+  fromClassId      String
+  fromClassName    String
+  toClassId        String?
+  toClassName      String?
+  status           PromotionStatus  @default(PENDING)
+  /// The Third Term cumulative average at decision time.
+  yearAverage      Int?
+  yearGrade        String?
+  /// True when an admin changed the proposed outcome. The reason is required in
+  /// that case, and both the proposal and the final call are kept.
+  isOverride       Boolean          @default(false)
+  proposedStatus   PromotionStatus?
+  overrideReason   String?
+  decidedByUserId  String?
+  decidedAt        DateTime?
+  /// Why a student was held back from commit: a missing destination class, no
+  /// compiled result, or another pending row.
+  blocker          String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  school         School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile   @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  fromSession    AcademicSession  @relation("PromotionFrom", fields: [fromSessionId], references: [id], onDelete: Restrict)
+  toSession      AcademicSession? @relation("PromotionTo", fields: [toSessionId], references: [id], onDelete: Restrict)
+
+  @@unique([studentProfileId, fromSessionId])
+  @@index([schoolId, fromSessionId, status])
+  @@index([toSessionId])
+}
+
+model NewsPostRecipient {
+  id              String   @id @default(cuid())
+  schoolId        String
+  newsPostId      String
+  parentProfileId String
+  createdAt       DateTime @default(now())
+
+  school        School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  newsPost      NewsPost      @relation(fields: [newsPostId], references: [id], onDelete: Cascade)
+  parentProfile ParentProfile @relation(fields: [parentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([newsPostId, parentProfileId])
+  @@index([schoolId, parentProfileId, createdAt])
+}
+
+model StudentActivationToken {
+  id               String                          @id @default(cuid())
+  schoolId         String
+  studentProfileId String
+  userId           String
+  tokenHash        String                          @unique
+  channel          StudentActivationChannel
+  deliveryStatus   StudentActivationDeliveryStatus @default(PENDING)
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  usedAt           DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime                        @default(now())
+  updatedAt        DateTime                        @updatedAt
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, userId, expiresAt])
+  @@index([studentProfileId, createdAt])
+}
+
+model GuardianContactVerificationToken {
+  id               String                          @id @default(cuid())
+  schoolId         String
+  studentProfileId String
+  userId           String
+  contactHash      String
+  tokenHash        String                          @unique
+  channel          StudentActivationChannel
+  deliveryStatus   StudentActivationDeliveryStatus @default(PENDING)
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  verifiedAt       DateTime?
+  usedAt           DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime                        @default(now())
+  updatedAt        DateTime                        @updatedAt
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, userId, expiresAt])
+  // PostgreSQL truncates identifiers to 63 bytes; pin the actual persisted name.
+  @@index([studentProfileId, channel, contactHash, verifiedAt], map: "GuardianContactVerificationToken_studentProfileId_channel_conta")
+}
+
+enum ExpenseApprovalStatus {
+  PENDING_APPROVAL
+  APPROVED
+}
+
+model DocumentSequence {
+  id        String @id @default(cuid())
+  schoolId  String
+  /// What is being numbered, e.g. "journal:2026" or "invoice:<termId>".
+  kind      String
+  /// The next value to hand out.
+  nextValue Int    @default(1)
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, kind])
+}
+
+enum StudentClockEventType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum DailyAttendanceStatus {
+  OPEN
+  CLOSED
+}
+
+model DailyAttendanceSession {
+  id             String                @id @default(cuid())
+  schoolId       String
+  workDate       DateTime              @db.Date
+  status         DailyAttendanceStatus @default(OPEN)
+  openedAt       DateTime              @default(now())
+  openedByUserId String?
+  closedAt       DateTime?
+  closedByUserId String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  school         School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, workDate])
+  @@index([schoolId, status, workDate])
+}
+
+model StudentClockEvent {
+  id               String                @id @default(cuid())
+  schoolId         String
+  studentProfileId String
+  eventType        StudentClockEventType
+  clockedAt        DateTime              @default(now())
+  isLate           Boolean               @default(false)
+  lateMinutes      Int                   @default(0)
+  source           String                @default("GPS")
+  scannerUserId    String?
+  note             String?
+  workDate         DateTime              @db.Date
+  geoLatitude      Decimal?              @db.Decimal(9, 6)
+  geoLongitude     Decimal?              @db.Decimal(9, 6)
+  geoAccuracyM     Decimal?              @db.Decimal(8, 2)
+  geoDistanceM     Int?
+  geoWithinFence   Boolean?
+  createdAt        DateTime              @default(now())
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, workDate])
+  @@index([studentProfileId, workDate])
+  @@index([schoolId, eventType, clockedAt])
+}
+
+enum StudentLifecycleStatus {
+  APPLICANT
+  ACTIVE
+  GRADUATED
+  WITHDRAWN
+  TRANSFERRED
+  EXPELLED
+  ARCHIVED
+}
+
+model StageConfig {
+  id            String      @id @default(cuid())
+  schoolId      String
+  stage         SchoolStage
+  /// Whether the school runs this stage at all. Switched off stages are
+  /// hidden from class creation and the wizard, but their history is kept.
+  isOffered     Boolean     @default(true)
+  gradingMode   GradingMode @default(PERCENTAGE)
+  /// Top of the scale: 100 for percentage stages, 4 for descriptor ratings.
+  maxScore      Int         @default(100)
+  passMark      Int         @default(40)
+  /// Whether class positions are computed and printed for this stage.
+  usesPositions Boolean     @default(true)
+  /// Whether this stage normally sits computer-based exams (F4-08 note:
+  /// early years assessment is largely non-CBT, so this defaults off there).
+  usesCbt       Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, stage])
+  @@index([schoolId, isOffered])
+}
+
+model GradeBand {
+  id        String      @id @default(cuid())
+  schoolId  String
+  stage     SchoolStage
+  grade     String
+  minScore  Int
+  maxScore  Int
+  remark    String
+  /// Cumulative-average points (WAEC A1=1 … F9=9); null when the stage has none.
+  points    Int?
+  /// Display order, ascending from the weakest band.
+  order     Int
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, stage, grade])
+  @@index([schoolId, stage, order])
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  schoolId  String
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@index([schoolId])
+}
+
+model FeeInstalmentPlan {
+  id                  String                  @id @default(cuid())
+  schoolId            String
+  invoiceId           String
+  studentProfileId    String
+  status              FeeInstalmentPlanStatus @default(ACTIVE)
+  /// Whole naira, matching the invoice document. Equals the invoice's
+  /// balanceDue at creation; fragments must sum to exactly this.
+  totalScheduledNaira Int
+  reason              String?
+  createdByUserId     String
+  cancelledByUserId   String?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  invoice        FeeInvoice      @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  instalments    FeeInstalment[]
+  studentProfile StudentProfile  @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+  @@index([invoiceId, status])
+}
+
+model FeeInstalment {
+  id          String   @id @default(cuid())
+  schoolId    String
+  planId      String
+  sequence    Int
+  dueDate     DateTime
+  amountNaira Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  school School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  plan   FeeInstalmentPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@unique([planId, sequence])
+  @@index([schoolId, dueDate])
+  @@index([planId])
+}
+
+model ResultCorrectionRequest {
+  id                String                 @id @default(cuid())
+  schoolId          String
+  gradebookId       String
+  entryId           String
+  studentProfileId  String
+  /// ca1 | ca2 | midterm | assignment | exam | comment
+  field             String
+  oldValue          String
+  newValue          String
+  reason            String
+  status            ResultCorrectionStatus @default(PENDING)
+  requestedByUserId String
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  decisionNote      String?
+  /// Recomputed totals captured at apply time, so the history shows the
+  /// effect without re-deriving it from later state.
+  appliedTotal      Int?
+  appliedGrade      String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  school         School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  gradebook      SubjectGradebook @relation(fields: [gradebookId], references: [id], onDelete: Restrict)
+  entry          GradebookEntry   @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile   @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status, createdAt])
+  @@index([entryId, status])
+  @@index([gradebookId])
+}
+
+model MessageTemplate {
+  id              String           @id @default(cuid())
+  schoolId        String
+  key             String
+  kind            NotificationKind
+  channel         AlertChannel
+  subject         String
+  body            String
+  /// Declared {{variable}} names for this template (JSON string array).
+  variables       Json?
+  version         Int              @default(1)
+  isActive        Boolean          @default(true)
+  createdByUserId String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, key, channel])
+  @@index([schoolId, kind])
+}
+
+model CommunicationConsent {
+  id        String           @id @default(cuid())
+  schoolId  String
+  userId    String
+  channel   AlertChannel
+  kind      NotificationKind
+  optedIn   Boolean          @default(true)
+  source    String           @default("portal")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel, kind])
+  @@index([schoolId, channel, kind])
+}
+
+model WhatsAppInboundMessage {
+  id                String                @id @default(cuid())
+  schoolId          String
+  parentProfileId   String?
+  providerMessageId String                @unique
+  status            WhatsAppInboundStatus @default(RECEIVED)
+  /// Opaque fencing token prevents an expired worker from overwriting a newer claim.
+  processingToken   String?
+  /// Generated outbound reply retained only until Meta accepts it, so a retry can resend safely.
+  replyText         String?
+  replyAcceptedAt   DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  parentProfile ParentProfile? @relation(fields: [parentProfileId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, status, createdAt])
+  @@index([parentProfileId, createdAt])
+}
+
+model Assignment {
+  id               String           @id @default(cuid())
+  schoolId         String
+  classId          String
+  teacherProfileId String
+  subjectName      String
+  title            String
+  instructions     String
+  dueAt            DateTime
+  maxScore         Int              @default(10)
+  status           AssignmentStatus @default(DRAFT)
+  publishedAt      DateTime?
+  createdByUserId  String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  school         School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classroom      SchoolClass            @relation(fields: [classId], references: [id], onDelete: Restrict)
+  teacherProfile TeacherProfile         @relation(fields: [teacherProfileId], references: [id], onDelete: Restrict)
+  submissions    AssignmentSubmission[]
+
+  @@index([schoolId, classId, status, dueAt])
+  @@index([teacherProfileId, createdAt])
+  @@index([schoolId])
+}
+
+model AssignmentSubmission {
+  id               String                     @id @default(cuid())
+  schoolId         String
+  assignmentId     String
+  studentProfileId String
+  content          String
+  attachmentUrl    String?
+  status           AssignmentSubmissionStatus @default(SUBMITTED)
+  score            Int?
+  feedback         String?
+  submittedAt      DateTime                   @default(now())
+  gradedAt         DateTime?
+  gradedByUserId   String?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  assignment     Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, studentProfileId])
+  @@index([schoolId, studentProfileId, submittedAt])
+  @@index([assignmentId, status])
+  @@index([schoolId])
+}
+
+model VirtualClassSession {
+  id                     String                    @id @default(cuid())
+  schoolId               String
+  classId                String
+  teacherProfileId       String
+  subjectName            String
+  title                  String
+  description            String?
+  meetingUrl             String
+  startsAt               DateTime
+  endsAt                 DateTime
+  /// Minutes before startsAt when students may join. Stored per session so a
+  /// teacher can open a room early without changing the scheduled start.
+  joinOpensMinutesBefore Int                       @default(10)
+  status                 VirtualClassSessionStatus @default(SCHEDULED)
+  cancelledAt            DateTime?
+  createdByUserId        String
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  school         School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classroom      SchoolClass        @relation(fields: [classId], references: [id], onDelete: Restrict)
+  teacherProfile TeacherProfile     @relation(fields: [teacherProfileId], references: [id], onDelete: Restrict)
+  joins          VirtualClassJoin[]
+
+  @@index([schoolId, classId, startsAt])
+  @@index([teacherProfileId, startsAt])
+  @@index([schoolId])
+}
+
+model VirtualClassJoin {
+  id               String   @id @default(cuid())
+  schoolId         String
+  sessionId        String
+  studentProfileId String
+  joinedAt         DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  school         School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session        VirtualClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentProfile StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, studentProfileId])
+  @@index([schoolId, studentProfileId, joinedAt])
+  @@index([sessionId])
+  @@index([schoolId])
+}
+
+/// One payment claimed by one gateway payout. This replaces Famex's
+/// FeePayment.settlementId: FeePayment is append-only in EduPortal, so the
+/// claim lives on its own row. paymentId is unique, which is what makes a
+/// second payout claiming the same payment fail in the database.
+/// Append-only (GatewaySettlementPayment_immutable trigger).
+model GatewaySettlementPayment {
+  id              String   @id @default(cuid())
+  schoolId        String
+  settlementId    String
+  paymentId       String   @unique
+  amountKobo      BigInt
+  matchedByUserId String?
+  createdAt       DateTime @default(now())
+
+  school     School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  settlement GatewaySettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  payment    FeePayment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, settlementId])
+  @@index([settlementId])
+}
+
+/// One application of a FeeCredit to an invoice. FeeCredit.amountRemainingNaira
+/// and FeeInvoice.amountCredited are running totals; these rows are the facts
+/// they are derived from. Append-only (FeeCreditApplication_immutable trigger).
+model FeeCreditApplication {
+  id              String   @id @default(cuid())
+  schoolId        String
+  creditId        String
+  invoiceId       String
+  amountNaira     Int
+  appliedByUserId String?
+  createdAt       DateTime @default(now())
+
+  school  School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  credit  FeeCredit  @relation(fields: [creditId], references: [id], onDelete: Restrict)
+  invoice FeeInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, createdAt])
+  @@index([creditId])
+  @@index([invoiceId])
+}
+
+/// A signed offline exam packet issued to one student for one ExamSnapshot.
+/// The packet body is built from the snapshot (never from live ExamQuestion
+/// rows); replay creates the ExamAttempt with this row's snapshotId and links
+/// it here, so an offline sitting is pinned to the same immutable publication
+/// as an online one.
+model ExamOfflinePacket {
+  id               String    @id @default(cuid())
+  schoolId         String
+  examId           String
+  snapshotId       String
+  studentProfileId String
+  issuedToUserId   String
+  /// SHA-256 (hex) of the signed packet. The packet itself is not stored.
+  packetHash       String    @unique
+  deviceLabel      String?
+  issuedAt         DateTime  @default(now())
+  expiresAt        DateTime
+  /// Set on sign-out / teacher recall; a revoked packet cannot be replayed.
+  revokedAt        DateTime?
+  revokeReason     String?
+  replayedAt       DateTime?
+  /// The attempt created by replaying this packet (one packet, one attempt).
+  attemptId        String?   @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  exam           Exam           @relation(fields: [examId], references: [id], onDelete: Restrict)
+  snapshot       ExamSnapshot   @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  attempt        ExamAttempt?   @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, examId])
+  @@index([studentProfileId, examId, expiresAt])
+  @@index([snapshotId])
+}
+
+/// Sick-bay visit. CHILD HEALTH DATA: read/write only through CLINIC_ROLES
+/// (lib/roles.ts) and always scoped by schoolId; never expose to parents of
+/// other children, the library/inventory roles, or analytics exports.
+model ClinicVisit {
+  id               String   @id @default(cuid())
+  schoolId         String
+  /// "STUDENT" | "STAFF"; personId is a StudentProfile.id or TeacherProfile.id.
+  personType       String
+  personId         String
+  personName       String
+  presentedAt      DateTime
+  complaints       String
+  treatment        String?
+  medicationGiven  String?
+  referredOut      Boolean  @default(false)
+  parentNotified   Boolean  @default(false)
+  notes            String?
+  alertUpdated     String?
+  recordedByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, presentedAt])
+  @@index([schoolId, personId])
+}
+
+/// Standing medical alert (allergy, chronic condition). CHILD HEALTH DATA:
+/// same access rule as ClinicVisit.
+model MedicalAlert {
+  id               String   @id @default(cuid())
+  schoolId         String
+  personType       String
+  personId         String
+  personName       String
+  condition        String
+  notes            String?
+  recordedByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, personId])
+}
+
+model LibraryBook {
+  id            String   @id @default(cuid())
+  schoolId      String
+  title         String
+  author        String
+  isbn          String?
+  category      String?
+  copiesTotal   Int      @default(1)
+  shelfLocation String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  school School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  loans  LibraryLoan[]
+
+  @@index([schoolId, title])
+}
+
+model LibraryLoan {
+  id           String    @id @default(cuid())
+  schoolId     String
+  bookId       String
+  borrowerType String
+  borrowerId   String
+  borrowerName String
+  dueDate      DateTime
+  returnedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  school School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  book   LibraryBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, returnedAt])
+  @@index([bookId])
+}
+
+model InventoryAsset {
+  id           String   @id @default(cuid())
+  schoolId     String
+  name         String
+  category     String?
+  /// School-chosen asset tag: unique per school, never globally.
+  code         String?
+  location     String?
+  assignedTo   String?
+  condition    String   @default("GOOD")
+  purchaseDate String?
+  valueNaira   Int      @default(0)
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  school    School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  movements InventoryMovement[]
+
+  @@unique([schoolId, code])
+  @@index([schoolId, condition])
+}
+
+model InventoryMovement {
+  id        String   @id @default(cuid())
+  schoolId  String
+  assetId   String
+  action    String
+  note      String?
+  actorName String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  asset  InventoryAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, createdAt])
+  @@index([assetId])
 }
