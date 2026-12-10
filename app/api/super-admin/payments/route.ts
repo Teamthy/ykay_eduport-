@@ -47,8 +47,13 @@ export async function POST(request: NextRequest) {
 
   if (!payment) return NextResponse.json({ error: "Payment not found." }, { status: 404 });
 
-  const priorCorrection = await prisma.feePaymentCorrection.findUnique({
+  // paymentId is no longer unique (partial provider reversals may append
+  // several corrections; the FeePaymentCorrection_guard trigger caps the
+  // total). This console still makes one whole-payment correction, so any
+  // earlier correction refuses it exactly as before.
+  const priorCorrection = await prisma.feePaymentCorrection.findFirst({
     where: { paymentId: payment.id },
+    orderBy: { createdAt: "asc" },
   });
   if (priorCorrection) {
     return NextResponse.json(
