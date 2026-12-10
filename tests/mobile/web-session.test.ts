@@ -66,8 +66,17 @@ describe("mobile web build — session handling", () => {
 
   it("login does not rely on reading Set-Cookie when on web", () => {
     const code = stripComments(api);
-    const start = code.indexOf("export async function login");
-    const body = code.slice(start, code.indexOf("\n}", start));
+    const fnBody = (signature: string) => {
+      const start = code.indexOf(signature);
+      expect(start, `${signature} must exist`).toBeGreaterThan(-1);
+      return code.slice(start, code.indexOf("\n}", start));
+    };
+    // Both sign-in paths (password, and the two-step code) keep the session
+    // through one helper, so the web rule below covers both.
+    expect(fnBody("export async function login")).toMatch(/keepSession\(/);
+    expect(fnBody("export async function verifyTwoStep")).toMatch(/keepSession\(/);
+
+    const body = fnBody("async function keepSession");
     expect(body).toMatch(/IS_WEB/);
     // The Set-Cookie scrape must be inside the non-web branch.
     const setCookieIdx = body.indexOf("set-cookie");

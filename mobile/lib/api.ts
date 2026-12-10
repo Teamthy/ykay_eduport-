@@ -72,26 +72,59 @@ export async function apiQueued<T = unknown>(
 
 // ── Auth ──────────────────────────────────────────────────
 
-export async function login(
-  email: string,
-  password: string,
-): Promise<{ user: SessionUser; token: string }> {
+/**
+ * The password step either signs the user in, or (when the account has
+ * two-step verification) returns a short-lived challenge that must be
+ * exchanged, with a TOTP or recovery code, through `verifyTwoStep`.
+ */
+export type LoginResult =
+  | { kind: "signed-in"; user: SessionUser; token: string }
+  | { kind: "two-step"; challenge: string };
+
+export async function login(email: string, password: string): Promise<LoginResult> {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     ...fetchOptions,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Login failed");
   if (data.mfaRequired) {
-    // Two-step verification is enrolled on this account; the app has no
-    // code-entry screen yet, so say so instead of failing obscurely.
-    throw new Error(
-      "This account uses two-step verification. Sign in on the website to continue.",
-    );
+    if (typeof data.challenge !== "string" || !data.challenge) {
+      throw new Error("Sign-in could not continue. Please try again.");
+    }
+    return { kind: "two-step", challenge: data.challenge };
   }
+  return { kind: "signed-in", ...(await keepSession(res, data.user)) };
+}
 
+/**
+ * Second sign-in step: the challenge from `login` plus a 6-digit code from
+ * the authenticator app, or one of the account's recovery codes.
+ */
+export async function verifyTwoStep(
+  challenge: string,
+  code: string,
+): Promise<{ user: SessionUser; token: string }> {
+  const res = await fetch(`${API_BASE}/api/auth/mfa/verify`, {
+    ...fetchOptions,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challenge, code }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 429) {
+    throw new Error(data.error || "Too many code attempts. Please try again later.");
+  }
+  if (!res.ok) throw new Error(data.error || "That code didn't work. Check it and try again.");
+  return keepSession(res, data.user);
+}
+
+async function keepSession(
+  res: Response,
+  user: SessionUser,
+): Promise<{ user: SessionUser; token: string }> {
   /**
    * Recover the session token.
    *
@@ -99,16 +132,11 @@ export async function login(
    * and replay it manually on later requests.
    *
    * WEB: `Set-Cookie` is a FORBIDDEN RESPONSE HEADER — the Fetch spec requires
-   * browsers to filter it out of `res.headers` unconditionally. So the line
-   * below always returned `null` on web, `token` was always `""`, `setToken`
-   * was never called, and the root layout's `getMe()` bailed at
-   * `if (!token) return null` — bouncing the user straight back to the login
-   * screen it had just accepted them through. It reads like a rejected
-   * password; it is actually a header the browser is required to hide.
-   *
-   * The real cookie IS set (httpOnly), and travels automatically now that
-   * requests use `credentials: "include"`. All we need locally is a marker
-   * that a session exists, so the layout's `if (!token)` gate passes.
+   * browsers to filter it out of `res.headers` unconditionally, so it always
+   * reads as null there. The real cookie IS set (httpOnly) and travels
+   * automatically because requests use `credentials: "include"`; all we need
+   * locally is a marker that a session exists, so the layout's `if (!token)`
+   * gate passes.
    */
   let token = "";
   if (IS_WEB) {
@@ -119,7 +147,7 @@ export async function login(
   }
 
   if (token) await setToken(token);
-  return { user: data.user, token };
+  return { user, token };
 }
 
 /**
