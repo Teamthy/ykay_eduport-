@@ -55,6 +55,10 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Set when the password step succeeded for an account with two-step
+  // verification: the second form exchanges it plus a code for a session.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   const portal = searchParams.get("portal") || "";
   const context = portalContext[portal] || {
@@ -69,14 +73,33 @@ function LoginForm() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      });
+      const response = challenge
+        ? await fetch("/api/auth/mfa/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ challenge, code }),
+          })
+        : await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ email, password }),
+          });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error);
+      if (!response.ok) {
+        // An expired challenge means starting again from the password step.
+        if (challenge && response.status === 401 && /expired/i.test(body.error ?? "")) {
+          setChallenge(null);
+          setCode("");
+        }
+        throw new Error(body.error);
+      }
+      if (body.mfaRequired && body.challenge) {
+        setChallenge(body.challenge);
+        setPassword("");
+        return;
+      }
       await refresh();
       // Only same-site paths are honoured; anything else falls back to the role's home page.
       const next = safeNextPath(searchParams.get("next"), window.location.origin);
@@ -174,36 +197,75 @@ function LoginForm() {
               <AlertCircle size={17} /> {error}
             </p>
           )}
-          <form onSubmit={submit} className="mt-7 space-y-5">
-            <label className="block text-xs font-bold uppercase tracking-widest text-green-800">
-              Email
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="login-field mt-2 w-full rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-green/30"
-              />
-            </label>
-            <label className="block text-xs font-bold uppercase tracking-widest text-green-800">
-              Password
-              <input
-                required
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="login-field mt-2 w-full rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-green/30"
-              />
-            </label>
-            <button
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-green px-5 py-4 text-sm font-bold uppercase tracking-widest text-brand-navy transition hover:bg-brand-green-dark disabled:opacity-50"
-            >
-              <LockKeyhole size={16} /> {loading ? "Signing in" : "Sign in"}
-            </button>
-          </form>
+          {challenge ? (
+            <form onSubmit={submit} className="mt-7 space-y-5">
+              <p className="text-sm text-ink-700">
+                Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+              </p>
+              <label className="block text-xs font-bold uppercase tracking-widest text-green-800">
+                Verification code
+                <input
+                  required
+                  autoFocus
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  minLength={6}
+                  maxLength={32}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  className="login-field mt-2 w-full rounded-xl px-4 py-3 text-center font-mono text-lg tracking-[0.3em] outline-none focus:ring-2 focus:ring-brand-green/30"
+                />
+              </label>
+              <button
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-green px-5 py-4 text-sm font-bold uppercase tracking-widest text-brand-navy transition hover:bg-brand-green-dark disabled:opacity-50"
+              >
+                <ShieldCheck size={16} /> {loading ? "Verifying" : "Verify and sign in"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChallenge(null);
+                  setCode("");
+                  setError("");
+                }}
+                className="block w-full text-center text-sm font-semibold text-green-800 hover:text-green-900 hover:underline"
+              >
+                Use a different account
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={submit} className="mt-7 space-y-5">
+              <label className="block text-xs font-bold uppercase tracking-widest text-green-800">
+                Email
+                <input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="login-field mt-2 w-full rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-green/30"
+                />
+              </label>
+              <label className="block text-xs font-bold uppercase tracking-widest text-green-800">
+                Password
+                <input
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="login-field mt-2 w-full rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-green/30"
+                />
+              </label>
+              <button
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-green px-5 py-4 text-sm font-bold uppercase tracking-widest text-brand-navy transition hover:bg-brand-green-dark disabled:opacity-50"
+              >
+                <LockKeyhole size={16} /> {loading ? "Signing in" : "Sign in"}
+              </button>
+            </form>
+          )}
           <Link
             href="/reset-password"
             className="mt-6 block text-center text-sm font-semibold text-green-800 hover:text-green-900 hover:underline"

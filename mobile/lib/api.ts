@@ -84,6 +84,13 @@ export async function login(
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Login failed");
+  if (data.mfaRequired) {
+    // Two-step verification is enrolled on this account; the app has no
+    // code-entry screen yet, so say so instead of failing obscurely.
+    throw new Error(
+      "This account uses two-step verification. Sign in on the website to continue.",
+    );
+  }
 
   /**
    * Recover the session token.

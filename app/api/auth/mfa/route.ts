@@ -1,0 +1,122 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { confirmMfaEnrolment, disableMfa, startMfaEnrolment } from "@/lib/mfa";
+import { prisma } from "@/lib/prisma";
+import { getSession, sessionCookie, signSession } from "@/lib/session";
+import { MFA_EXPECTED_ROLES, roleIn } from "@/lib/roles";
+import { enforceRateLimit } from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
+
+/**
+ * Self-service MFA management (B). Any signed-in user may enrol; leadership
+ * and finance roles are expected to (lib/roles.ts MFA_EXPECTED_ROLES).
+ *
+ *   GET                     → { enabled, enrolledAt, recoveryCodesRemaining, recommended }
+ *   POST {action:"START"}  → { secret, otpauthUrl } (pending until confirmed)
+ *   POST {action:"CONFIRM", code} → { recoveryCodes } (shown ONCE)
+ *   POST {action:"DISABLE", code} → { enabled:false } (needs a live code)
+ */
+const postSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("START") }),
+  z.object({ action: z.literal("CONFIRM"), code: z.string().trim().min(6).max(32) }),
+  z.object({ action: z.literal("DISABLE"), code: z.string().trim().min(6).max(32) }),
+]);
+
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.id },
+    select: { mfaEnabled: true, mfaEnrolledAt: true },
+  });
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const recoveryCodesRemaining = user.mfaEnabled
+    ? await prisma.mfaRecoveryCode.count({ where: { userId: session.id, usedAt: null } })
+    : 0;
+
+  return NextResponse.json({
+    enabled: user.mfaEnabled,
+    enrolledAt: user.mfaEnrolledAt?.toISOString() ?? null,
+    recoveryCodesRemaining,
+    // Leadership and finance accounts are EXPECTED to enrol but are not forced
+    // to (forcing it would lock out staff who have not set it up yet). The
+    // settings page shows this as a prompt.
+    recommended: !user.mfaEnabled && roleIn(session.role, MFA_EXPECTED_ROLES),
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const body = postSchema.parse(await request.json());
+    // Settings changes are the account holder's own business: an impersonating
+    // platform operator must not enrol or remove someone else's second factor.
+    if (session.impersonatedBy) {
+      return NextResponse.json(
+        { error: "Two-factor settings cannot be changed while impersonating." },
+        { status: 403 },
+      );
+    }
+
+    // CONFIRM and DISABLE both test a six-digit code. Without a limit a live
+    // session (or a stolen one) could simply try all million. Same budget and
+    // key as the sign-in second step, so the two cannot be played off each other.
+    if (body.action === "CONFIRM" || body.action === "DISABLE") {
+      const limit = await enforceRateLimit("login", `mfa:${session.id}`);
+      if (!limit.success) {
+        return NextResponse.json(
+          {
+            error: limit.configurationError
+              ? "Two-factor settings are temporarily unavailable."
+              : "Too many code attempts. Please try again later.",
+          },
+          {
+            status: limit.configurationError ? 503 : 429,
+            headers: { "Retry-After": String(limit.retryAfterSeconds) },
+          },
+        );
+      }
+    }
+
+    if (body.action === "START") {
+      const school = await prisma.school.findUnique({
+        where: { id: session.schoolId },
+        select: { name: true },
+      });
+      const result = await startMfaEnrolment({
+        userId: session.id,
+        issuer: school?.name ?? "EduPortal",
+      });
+      return NextResponse.json(result);
+    }
+
+    if (body.action === "CONFIRM") {
+      const result = await confirmMfaEnrolment({ userId: session.id, code: body.code });
+      // From now on every request needs an MFA-verified session. The caller
+      // just proved the factor, so re-issue this session as verified rather
+      // than signing them out mid-setup. Other sessions are refused until
+      // they complete the second step (lib/session.ts MFA_REQUIRED).
+      const token = await signSession({ ...session, mfaVerified: true });
+      const response = NextResponse.json({ enabled: true, recoveryCodes: result.recoveryCodes });
+      const cookie = sessionCookie(token);
+      response.cookies.set(cookie.name, cookie.value, cookie.options);
+      return response;
+    }
+
+    await disableMfa({ userId: session.id, code: body.code });
+    return NextResponse.json({ enabled: false });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: "Enter the 6-digit code from your app." }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Could not update two-factor settings." },
+      { status: 400 },
+    );
+  }
+}

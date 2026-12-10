@@ -13,6 +13,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/student/dashboard": "Student dashboard",
   "/parent/dashboard": "Parent dashboard",
   "/settings/notifications": "Notification preferences",
+  "/settings/security": "Account security",
   "/staff/attendance": "Staff attendance",
 };
 
@@ -60,6 +61,14 @@ export default function PortalTopbar({ title = "Workspace" }: { title?: string }
         </div>
 
         <div className="portal-topbar__actions">
+          <Link
+            href="/settings/security"
+            aria-label="Account security"
+            title="Account security"
+            className="portal-topbar__action"
+          >
+            <ShieldCheck size={18} strokeWidth={1.8} />
+          </Link>
           <Link
             href="/settings/notifications"
             aria-label="Notification settings"
