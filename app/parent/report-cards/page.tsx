@@ -15,6 +15,7 @@ const SIDEBAR_ITEMS = PARENT_SIDEBAR_ITEMS;
 type Report = {
   id: string;
   reportNumber: string;
+  verificationCode?: string | null;
   sessionLabel: string;
   termLabel: string;
   status: string;
@@ -293,6 +294,7 @@ export default function ParentReportCardsPage() {
                   {selected && data.selectedChild ? (
                     <LiveReportCardPreview
                       reportNumber={selected.reportNumber}
+                      verificationCode={selected.verificationCode}
                       studentName={data.selectedChild.displayName}
                       studentClass={selected.classNameSnapshot}
                       studentId={data.selectedChild.studentId}

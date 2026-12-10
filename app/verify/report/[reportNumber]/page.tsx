@@ -1,34 +1,63 @@
 import { ReportCardStatus } from "@prisma/client";
 import Link from "next/link";
+import { headers } from "next/headers";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { prisma } from "@/lib/prisma";
+import { resolveTenantFromHost } from "@/lib/tenant";
 import { BadgeCheck, ShieldAlert, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+/** Opaque verification codes: "rc_" + 32 hex characters (122 random bits). */
+const VERIFICATION_CODE = /^rc_[0-9a-f]{32}$/;
 
 export default async function VerifyReportPage({
   params,
 }: {
   params: Promise<{ reportNumber: string }>;
 }) {
+  // The route segment is still called reportNumber so printed links keep
+  // their shape, but it only ever accepts the card's opaque verificationCode.
+  //
+  // It used to look the card up by its report number — RC/{year}/T{term}/
+  // {studentId}, built from an id printed on ID cards — with no school
+  // filter, so anyone could read any child's results in any school by
+  // guessing. A report number is now treated like any unknown reference.
   const { reportNumber } = await params;
-  const decoded = decodeURIComponent(reportNumber);
+  let decoded = "";
+  try {
+    decoded = decodeURIComponent(reportNumber).trim();
+  } catch {
+    decoded = "";
+  }
+  const code = VERIFICATION_CODE.test(decoded) ? decoded : null;
 
-  const report = await prisma.reportCard.findFirst({
-    where: { reportNumber: decoded, status: ReportCardStatus.RELEASED },
-    select: {
-      reportNumber: true,
-      sessionLabel: true,
-      termLabel: true,
-      classNameSnapshot: true,
-      overallAverage: true,
-      overallGrade: true,
-      classPosition: true,
-      releasedAt: true,
-      studentProfile: { select: { displayName: true, studentId: true } },
-    },
-  });
+  // On a school's own domain only that school's cards verify. On the
+  // platform domain the code alone identifies the card: it cannot be guessed.
+  const { tenant, matched } = await resolveTenantFromHost((await headers()).get("host"));
+
+  const report = !code
+    ? null
+    : await prisma.reportCard.findFirst({
+        where: {
+          verificationCode: code,
+          status: ReportCardStatus.RELEASED,
+          ...(matched && tenant ? { schoolId: tenant.id } : {}),
+        },
+        select: {
+          reportNumber: true,
+          sessionLabel: true,
+          termLabel: true,
+          classNameSnapshot: true,
+          overallAverage: true,
+          overallGrade: true,
+          classPosition: true,
+          releasedAt: true,
+          studentProfile: { select: { displayName: true, studentId: true } },
+          school: { select: { name: true } },
+        },
+      });
 
   return (
     <>
@@ -56,8 +85,7 @@ export default async function VerifyReportPage({
                   AUTHENTIC DOCUMENT
                 </h2>
                 <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                  This report card was officially issued and released by Ykay College &amp;
-                  Leadership Academy.
+                  This report card was officially issued and released by {report.school.name}.
                 </p>
                 <div className="mt-8 space-y-3 rounded-2xl bg-[var(--surface-disabled)] p-6 text-left text-sm">
                   {[
@@ -95,10 +123,9 @@ export default async function VerifyReportPage({
                 </div>
                 <h2 className="font-display text-3xl text-red-500">NOT VERIFIED</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-                  No released report card matches the reference{" "}
-                  <span className="font-bold text-[var(--text-primary)]">{decoded}</span>. The
-                  document may be a draft, may have been withdrawn, or the reference may be
-                  incorrect.
+                  No released report card matches this verification link. The document may be a
+                  draft, may have been withdrawn, or the link may be incomplete. Scan the QR code
+                  printed on the report card.
                 </p>
                 <Link
                   href="/contact"
@@ -109,8 +136,8 @@ export default async function VerifyReportPage({
               </div>
             )}
             <p className="mt-6 text-center text-xs text-[var(--text-muted)]">
-              Verification reference: scan the QR code on any released Ykay College report card, or
-              enter the report number in the URL: /verify/report/&lt;report-number&gt;
+              Scan the QR code printed on a released report card to verify it. Report numbers cannot
+              be used to look a report up.
             </p>
           </div>
         </section>

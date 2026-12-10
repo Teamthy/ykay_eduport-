@@ -309,10 +309,11 @@ export async function POST(request: NextRequest) {
         await tx.reportCard.update({
           where: { id: existing.id },
           data: {
-            // Deliberately NOT rewriting reportNumber. A released card may be
-            // printed and publicly verifiable at /verify/report/<number>;
-            // renaming it would break that link. Drafts keep their number too,
-            // so the value an admin already saw stays stable.
+            // Deliberately NOT rewriting reportNumber (or verificationCode). A
+            // released card may be printed with its number and a QR code to
+            // /verify/report/<verificationCode>; changing either would break
+            // what is on paper. Drafts keep their number too, so the value an
+            // admin already saw stays stable.
             classNameSnapshot: schoolClass.displayName,
             overallTotal: aggregate.overallTotal,
             overallAverage: average,

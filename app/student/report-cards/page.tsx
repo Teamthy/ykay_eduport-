@@ -15,6 +15,7 @@ const SIDEBAR_ITEMS = STUDENT_SIDEBAR_ITEMS;
 type Report = {
   id: string;
   reportNumber: string;
+  verificationCode?: string | null;
   sessionLabel: string;
   termLabel: string;
   status: string;
@@ -252,6 +253,7 @@ export default function StudentReportCardsPage() {
                   {selected ? (
                     <LiveReportCardPreview
                       reportNumber={selected.reportNumber}
+                      verificationCode={selected.verificationCode}
                       studentName={data.student.displayName}
                       studentClass={selected.classNameSnapshot}
                       studentId={data.student.id}

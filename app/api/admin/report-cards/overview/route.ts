@@ -68,6 +68,8 @@ export async function GET(request: NextRequest) {
     reports: reports.map((report) => ({
       id: report.id,
       reportNumber: report.reportNumber,
+      verificationCode:
+        report.status === ReportCardStatus.RELEASED ? report.verificationCode : null,
       sessionLabel: report.sessionLabel,
       termLabel: report.termLabel,
       classNameSnapshot: report.classNameSnapshot,
@@ -205,6 +207,8 @@ export async function PATCH(request: NextRequest) {
       report: {
         id: updated.id,
         reportNumber: updated.reportNumber,
+        verificationCode:
+          updated.status === ReportCardStatus.RELEASED ? updated.verificationCode : null,
         sessionLabel: updated.sessionLabel,
         termLabel: updated.termLabel,
         classNameSnapshot: updated.classNameSnapshot,
