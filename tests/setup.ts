@@ -251,6 +251,9 @@ const mockPrisma = {
     create: vi.fn(),
     update: vi.fn(),
   },
+  newsPost: {
+    findMany: vi.fn(),
+  },
   assignment: {
     findFirst: vi.fn(),
   },

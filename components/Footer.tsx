@@ -10,6 +10,8 @@ const linkGroups = {
     { label: "About", href: "/about" },
 
     { label: "Academics", href: "/academics" },
+    { label: "Academic Calendar", href: "/academics/calendar" },
+    { label: "Our Staff", href: "/staff-directory" },
     { label: "Campus Life", href: "/campus-life" },
   ],
   Community: [
