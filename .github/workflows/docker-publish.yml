@@ -71,7 +71,11 @@ jobs:
 
       - name: Compute lowercase GHCR image name
         id: image
-        run: printf 'name=%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        # OCI repository path components may not end with "-", "_" or "."
+        # (this repo is named "ykay_eduport-"), so strip trailing separators.
+        run: |
+          name="$(printf '%s\n' "${GITHUB_REPOSITORY,,}" | sed -E 's/[._-]+(\/|$)/\1/g')"
+          printf 'name=%s\n' "$name" >> "$GITHUB_OUTPUT"
 
       - name: Extract image tag
         id: meta
