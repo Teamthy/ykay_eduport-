@@ -15,6 +15,7 @@ import {
   requestPathForIdempotency,
   reserveIdempotency,
 } from "@/lib/idempotency";
+import { moduleGate } from "@/lib/module-guard";
 const schema = z.object({
   applicationId: z.string().min(1),
   classId: z.string().min(1),
@@ -25,6 +26,8 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const user = await requireRole(PEOPLE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "admissions");
+  if (moduleBlocked) return moduleBlocked;
   const key = request.headers.get("idempotency-key")?.trim();
   if (!key || key.length < 16)
     return NextResponse.json(

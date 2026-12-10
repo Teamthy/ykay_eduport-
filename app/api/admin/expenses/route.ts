@@ -4,6 +4,7 @@ import { getAdminFinanceContext } from "@/lib/finance";
 import { assertNotImpersonating } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ const createSchema = z.object({
 export async function GET(request: NextRequest) {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "expenses");
+  if (moduleBlocked) return moduleBlocked;
 
   const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") || 100), 300);
   const category = request.nextUrl.searchParams.get("category")?.trim();
@@ -63,6 +66,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "expenses");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(context.user);
   if (impersonating) return impersonating;
 
@@ -106,6 +111,8 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "expenses");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(context.user);
   if (impersonating) return impersonating;
   const id = request.nextUrl.searchParams.get("id")?.trim();

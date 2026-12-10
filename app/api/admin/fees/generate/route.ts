@@ -4,6 +4,7 @@ import { NoCurrentTermError, requireCurrentLabels } from "@/lib/academic-session
 import { FEE_ADMIN_ROLES, generateInvoices, planInvoiceGeneration } from "@/lib/fee-structures";
 import { prisma } from "@/lib/prisma";
 import { assertNotImpersonating, requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ const generateSchema = z.object({
 export async function GET(request: NextRequest) {
   const user = await requireRole(FEE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
 
   let termId = request.nextUrl.searchParams.get("termId");
   if (!termId) {
@@ -53,6 +56,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await requireRole(FEE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(user);
   if (impersonating) return impersonating;
 

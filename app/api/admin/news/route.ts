@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ function slugify(title: string) {
 export async function GET() {
   const user = await requireRole(ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "news");
+  if (moduleBlocked) return moduleBlocked;
 
   const posts = await prisma.newsPost.findMany({
     take: 500,
@@ -56,6 +59,8 @@ const createSchema = z.object({
 export async function POST(request: NextRequest) {
   const user = await requireRole(ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "news");
+  if (moduleBlocked) return moduleBlocked;
 
   const limit = await enforceRateLimit("newsPost", user.id);
   if (!limit.success) {
@@ -114,6 +119,8 @@ const patchSchema = z.object({
 export async function PATCH(request: NextRequest) {
   const user = await requireRole(ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "news");
+  if (moduleBlocked) return moduleBlocked;
 
   let payload: z.infer<typeof patchSchema>;
   try {

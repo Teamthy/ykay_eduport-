@@ -16,6 +16,7 @@ import {
   requestPathForIdempotency,
   reserveIdempotency,
 } from "@/lib/idempotency";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +55,8 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const user = await requireRole(PEOPLE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "admissions");
+  if (moduleBlocked) return moduleBlocked;
 
   // Office staff often double-click. An Idempotency-Key makes a repeat submit
   // return the original application instead of creating a duplicate applicant.

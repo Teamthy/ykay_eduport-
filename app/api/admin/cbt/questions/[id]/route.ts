@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { assertNotImpersonating, requireRoleOr503 } from "@/lib/session";
 import { cbtQuestionEditableSchema, haveDistinctOptions } from "@/lib/cbt-question-validation";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ async function getAdmin() {
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = await getAdmin();
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
   const params = questionIdParams.safeParse(await context.params);
   if (!params.success) return NextResponse.json({ error: "Invalid question id." }, { status: 400 });
 
@@ -102,6 +105,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = await getAdmin();
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
   const params = questionIdParams.safeParse(await context.params);
   if (!params.success) return NextResponse.json({ error: "Invalid question id." }, { status: 400 });
 

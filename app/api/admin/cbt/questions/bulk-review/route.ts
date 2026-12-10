@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { structuralRejectionReason, type ReviewableRow } from "@/lib/cbt-review";
 import { assertNotImpersonating, requireRoleOr503 } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,8 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const auth = await requireRoleOr503([UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (auth instanceof NextResponse) return auth;
+  const moduleBlocked = await moduleGate(auth.schoolId, "exams");
+  if (moduleBlocked) return moduleBlocked;
   const impersonationBlock = assertNotImpersonating(auth);
   if (impersonationBlock) return impersonationBlock;
 

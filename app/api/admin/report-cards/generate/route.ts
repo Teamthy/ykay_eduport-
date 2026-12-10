@@ -11,6 +11,7 @@ import { indexFeeBalances, tallyAttendance } from "@/lib/report-cards";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ function defaultTeacherRemark(average: number) {
 export async function GET(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   // Read path: fall back to the calendar so the screen still renders, but say
   // so, because "ready to generate" means nothing if the term is a guess.
@@ -89,6 +92,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   let payload: z.infer<typeof generateSchema>;
   try {

@@ -8,6 +8,7 @@ import { postCompletedFeePayment } from "@/lib/fee-payment-service";
 import { getClientIp } from "@/lib/requests";
 import { createInAppNotification, queueNotificationJob } from "@/lib/notifications";
 import { logger } from "@/lib/logger";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 
@@ -123,6 +124,8 @@ function naira(amount: number) {
 export async function GET() {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
 
   const transfers = await prisma.feePaymentAttempt.findMany({
     take: 500,
@@ -145,6 +148,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(context.user);
   if (impersonating) return impersonating;
 

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ const schema = z.object({ classId: z.string().trim().min(1).optional() });
 export async function POST(request: NextRequest) {
   const user = await requireRole(allowedRoles);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "report_cards");
+  if (moduleBlocked) return moduleBlocked;
 
   let payload: z.infer<typeof schema>;
   try {

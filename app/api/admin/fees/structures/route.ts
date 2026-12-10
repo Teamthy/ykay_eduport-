@@ -5,6 +5,7 @@ import { FEE_ADMIN_ROLES, structureTotal, upsertFeeStructure } from "@/lib/fee-s
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { assertNotImpersonating, requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,8 @@ const upsertSchema = z.object({
 export async function GET(request: NextRequest) {
   const user = await requireRole(FEE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
 
   const requestedTermId = request.nextUrl.searchParams.get("termId");
   const current = await resolveCurrentLabels(user.schoolId);
@@ -95,6 +98,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await requireRole(FEE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(user);
   if (impersonating) return impersonating;
 
@@ -148,6 +153,8 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const user = await requireRole(FEE_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "fees");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(user);
   if (impersonating) return impersonating;
 

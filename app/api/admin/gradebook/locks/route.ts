@@ -6,6 +6,7 @@ import { GRADEBOOK_ADMIN_ROLES, gradebookStatusLabel } from "@/lib/gradebook";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
 import { requireRole } from "@/lib/session";
+import { moduleGate } from "@/lib/module-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ const updateSchema = z.object({
 export async function GET(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "gradebook");
+  if (moduleBlocked) return moduleBlocked;
 
   // One term at a time.
   //
@@ -93,6 +96,8 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const user = await requireRole(GRADEBOOK_ADMIN_ROLES);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(user.schoolId, "gradebook");
+  if (moduleBlocked) return moduleBlocked;
 
   let payload: z.infer<typeof updateSchema>;
   try {

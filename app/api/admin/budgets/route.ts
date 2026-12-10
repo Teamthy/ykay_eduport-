@@ -5,6 +5,7 @@ import { assertNotImpersonating } from "@/lib/session";
 import { currentSessionLabel, currentTermLabel, currentTermWindow } from "@/lib/gradebook";
 import { prisma } from "@/lib/prisma";
 import { getClientIp } from "@/lib/requests";
+import { moduleGate } from "@/lib/module-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ const upsertSchema = z.object({
 export async function GET() {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "budgets");
+  if (moduleBlocked) return moduleBlocked;
 
   const sessionLabel = currentSessionLabel();
   const termLabel = currentTermLabel();
@@ -81,6 +84,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const context = await getAdminFinanceContext();
   if (!context) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const moduleBlocked = await moduleGate(context.user.schoolId, "budgets");
+  if (moduleBlocked) return moduleBlocked;
   const impersonating = assertNotImpersonating(context.user);
   if (impersonating) return impersonating;
 
